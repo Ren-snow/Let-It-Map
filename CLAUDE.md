@@ -48,7 +48,8 @@ src/
 │       ├── screens/      # Whole screens. The ONLY place UI fetches data
 │       ├── components/   # Presentational. Props only
 │       └── hooks/
-├── lib/              # Shared config (auth/)
+├── hooks/            # Hooks shared across features
+├── lib/              # Shared config (auth/) and the typed API client (api/)
 └── types/            # Shared types
 ```
 
