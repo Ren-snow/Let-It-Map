@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
-import { usePlacePredictions, type PlaceDetails } from "@/hooks/usePlacePredictions";
+import { usePlacePredictions } from "@/hooks/usePlacePredictions";
+import type { PlaceDetails } from "@/types/common";
 
 export function MapSearchBar({
   onSelect,

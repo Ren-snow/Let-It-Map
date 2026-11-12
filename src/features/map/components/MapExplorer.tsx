@@ -7,7 +7,7 @@ import { MapView } from "./MapView";
 import { MapSearchBar } from "./MapSearchBar";
 import { LocationSheet } from "./LocationSheet";
 import { useBottomSheet } from "../hooks/useBottomSheet";
-import type { PlaceDetails } from "@/hooks/usePlacePredictions";
+import type { PlaceDetails } from "@/types/common";
 import type { LocationWithPosts } from "@/server/location/types";
 
 /** Longitude ranges wrap at the antimeridian; latitude never does. */

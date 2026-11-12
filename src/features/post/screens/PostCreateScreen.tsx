@@ -1,9 +1,9 @@
 import { LogIn } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { CreatePostForm } from "../components/CreatePostForm";
-import { MapProvider } from "@/features/map";
+import { CreatePostFlow } from "../components/CreatePostFlow";
+import { MapProvider } from "@/components/map/MapProvider";
 import { SignInButton } from "@/features/auth";
-import type { PlaceDetails } from "@/hooks/usePlacePredictions";
+import type { PlaceDetails } from "@/types/common";
 
 export type PostCreateScreenProps = {
   searchParams: Promise<PlaceParams>;
@@ -34,19 +34,15 @@ export async function PostCreateScreen({ searchParams }: PostCreateScreenProps) 
     searchParams.then(readPlace),
     auth(),
   ]);
+  const user = session?.user;
 
   return (
     <div className="mx-auto max-w-2xl px-5 py-8">
-      <div className="mb-8">
-        <h1 className="font-serif text-3xl tracking-tight">Create a Post</h1>
-        <p className="mt-2 text-sm text-muted">
-          Share a place that matters to you
-        </p>
-      </div>
+      <h1 className="mb-8 font-serif text-3xl tracking-tight">Create a Post</h1>
 
-      {session?.user ? (
+      {user ? (
         <MapProvider>
-          <CreatePostForm initialPlace={initialPlace} />
+          <CreatePostFlow initialPlace={initialPlace} />
         </MapProvider>
       ) : (
         /* The page is public; the API is what actually rejects anonymous writes. */

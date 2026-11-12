@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Map, AdvancedMarker, Pin, useMap, useMapsLibrary } from "@vis.gl/react-google-maps";
 import type { MapEvent } from "@vis.gl/react-google-maps";
-import type { PlaceDetails } from "@/hooks/usePlacePredictions";
+import type { PlaceDetails } from "@/types/common";
 import type { LocationWithPosts } from "@/server/location/types";
 
 const FALLBACK_CENTER = { lat: 20, lng: 0 };

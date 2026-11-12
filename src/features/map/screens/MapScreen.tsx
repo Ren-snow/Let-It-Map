@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth";
 import * as locationService from "@/server/location/service";
-import { MapProvider } from "../components/MapProvider";
+import { MapProvider } from "@/components/map/MapProvider";
 import { MapExplorer } from "../components/MapExplorer";
 
 /**

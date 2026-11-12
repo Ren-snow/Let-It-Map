@@ -30,7 +30,7 @@ src/
 │   ├── (app)/            # Full-screen shell + TabBar
 │   ├── (content)/        # Header + Footer website chrome
 │   └── api/
-├── components/       # Shared UI components (layout/, ui/)
+├── components/       # Shared UI components (layout/, ui/, map/)
 ├── server/           # Backend — three tiers, one folder per domain
 │   ├── api/              # Assembly + cross-cutting: app, middleware, onError
 │   ├── db/               # Drizzle client + schema
@@ -60,7 +60,7 @@ src/
 - **File/folder placement:** Always follow `docs/folder-structure-spec.md` when creating files or directories.
 - **Layer boundary:** `src/server/**` (except `actions.ts`) must not import `next/*`, `react`, `@/lib/auth`, or any UI. `src/app/**`, `src/features/**`, and `src/components/**` must not import `@/server/db` or `drizzle-orm`. ESLint-enforced — run `npm run lint` after touching either side.
 - **Routing layer:** `app/**/page.tsx` forwards the page props to one screen and nothing else — no type declarations, no awaiting, no data fetching. A screen owns its own props type (`PostListScreenProps`) and awaits `params`/`searchParams` itself. Screens with no props are a one-line re-export: `export { ProfileScreen as default } from "@/features/profile"`.
-- **Feature entry points:** every feature has an `index.ts` listing what the outside may use. Cross-feature imports go through `@/features/<name>`; inside a feature use relative paths. Deep imports from outside are an ESLint error.
+- **Feature entry points:** every feature has an `index.ts` listing what the outside may use. Cross-feature imports go through `@/features/<name>`; inside a feature use relative paths. Deep imports from outside are an ESLint error. A barrel is one module to the bundler, so a feature whose `index.ts` exports a server screen must not be imported from a client component — the screen's session and database chain follows it into the browser and the build fails on `fs`. Maps plumbing two features share (`MapProvider`, `LocationMiniMap`) lives in `components/map/` for exactly that reason.
 - **Screens:** `features/{domain}/screens/` is the only place in the UI that fetches data or calls `notFound()`/`redirect()`. Components take data as props. ESLint-enforced.
 - **One folder per domain:** a domain is an entity with its own table and its own rules (`post`, `location`). Everything about it — `routes.ts`, `service.ts`, `repository.ts`, `types.ts` — lives in that folder. `server/api/` holds only what belongs to no domain: the app assembly, middleware and error mapping.
 - **Three tiers:** the adapter (`server/*/routes.ts` plus `server/api/`) does auth → validate → call one service → translate. `service.ts` holds business rules and owns the transaction boundary but writes no SQL. `repository.ts` writes SQL and maps rows to domain types, taking `DbClient` as its first argument. All boundaries are ESLint-enforced.
@@ -69,6 +69,7 @@ src/
 - **Reads vs writes:** a read returns `null` when something is absent; a write throws a domain error from `server/errors.ts`. Only the adapter turns those into HTTP status or UI state.
 - **Reads stay in-process:** screens call `server/*/service.ts` directly — no HTTP hop, because the map and feed's first paint is the thing that matters most.
 - **Form state:** a client form owns its own `isSubmitting`/`error` state and posts through `api`. `revalidatePath` is called inside the route; the client follows with `router.refresh()`.
+- **Multi-step forms:** the step lives in component state, never the URL. Stepping back must not lose the draft, and no step can be reached before the one it depends on. `CreatePostFlow` is the pattern; creating a post is three steps, editing one is a single screen because the place is already settled.
 - **Hono routes:** chain every method onto one expression (`new Hono().post(…).put(…)`). Separate statements still work at runtime but silently drop the route from `AppType`, so the client loses its types. Keep handlers inline — extracting one into a plain function breaks Hono's parameter inference; use `factory.createHandlers()` if you must.
 - **Ownership:** a write repository merges the owner into the WHERE clause (`updateOwned`, `deleteOwned`) and returns `null` on no match; the service turns that into a `ForbiddenError`. Never read-then-write to check an owner.
 - **Validation:** Every route validates with `zValidator` against a schema in `server/schema/`. The same schemas are importable from the client.

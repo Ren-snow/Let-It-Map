@@ -4,7 +4,8 @@ import { ArrowLeft, MapPin, Navigation, Pencil } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { DeletePostButton } from "../components/DeletePostButton";
 import * as postService from "@/server/post/service";
-import { MapProvider, LocationMiniMap } from "@/features/map";
+import { MapProvider } from "@/components/map/MapProvider";
+import { LocationMiniMap } from "@/components/map/LocationMiniMap";
 
 export type PostDetailScreenProps = {
   params: Promise<{ id: string }>;
