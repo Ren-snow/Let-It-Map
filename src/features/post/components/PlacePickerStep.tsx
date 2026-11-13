@@ -7,11 +7,11 @@ import {
   type MapPick,
   type PanTarget,
 } from "@/components/map/PlacePickerMap";
-import { PlaceSearchInput } from "./PlaceSearchInput";
+import { PlaceSearchBox } from "@/components/map/PlaceSearchBox";
 import { radius } from "@/components/ui/tokens";
 import { PlacePill } from "./PlacePill";
 import { usePlaceLookup } from "@/hooks/usePlaceLookup";
-import type { PlaceDetails } from "@/types/common";
+import type { LatLng, PlaceDetails } from "@/types/common";
 
 const PLACE_ZOOM = 17;
 
@@ -33,13 +33,13 @@ export function PlacePickerStep({
   place: PlaceDetails | null;
   onSelect: (place: PlaceDetails) => void;
 }) {
-  const { fetchDetails, lookUpAddress } = usePlaceLookup();
+  const { fetchPlace, lookUpAddress } = usePlaceLookup();
   const [isLooking, setIsLooking] = useState(false);
   const [panTarget, setPanTarget] = useState<PanTarget | null>(null);
 
   // Set once, when the first place arrives. <Map> reads its camera on mount,
   // so this doubles as "is there a map yet".
-  const [mapOrigin, setMapOrigin] = useState<google.maps.LatLngLiteral | null>(
+  const [mapOrigin, setMapOrigin] = useState<LatLng | null>(
     place ? { lat: place.lat, lng: place.lng } : null,
   );
 
@@ -66,7 +66,7 @@ export function PlacePickerStep({
 
       const found =
         pick.kind === "place"
-          ? await fetchDetails(pick.placeId)
+          ? await fetchPlace(pick.placeId)
           : await lookUpAddress(pick.point);
 
       if (id !== pickId.current) return; // A later tap already took over.
@@ -74,12 +74,12 @@ export function PlacePickerStep({
       setIsLooking(false);
       if (found) onSelect(found);
     },
-    [fetchDetails, lookUpAddress, onSelect],
+    [fetchPlace, lookUpAddress, onSelect],
   );
 
   return (
     <div className="space-y-4">
-      <PlaceSearchInput onPick={handleSearchPick} />
+      <PlaceSearchBox label="Find a place" placeholder="Name or address" onPick={handleSearchPick} />
 
       {mapOrigin && (
         <>

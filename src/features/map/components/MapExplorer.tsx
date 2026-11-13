@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { radius } from "@/components/ui/tokens";
 import { AuthGatedLink } from "@/features/auth";
 import { MapView } from "./MapView";
-import { MapSearchBar } from "./MapSearchBar";
+import { PlaceSearchBox } from "@/components/map/PlaceSearchBox";
 import { LocationSheet } from "./LocationSheet";
 import { useBottomSheet } from "../hooks/useBottomSheet";
 import type { PlaceDetails } from "@/types/common";
@@ -91,7 +91,16 @@ export function MapExplorer({
         />
       </div>
 
-      <MapSearchBar onSelect={handleSearch} />
+      {/* Floats over the map; the pointer passes through the gutter beside it. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 p-3">
+        <div className="pointer-events-auto mx-auto max-w-xl">
+          <PlaceSearchBox
+            id="mapSearch"
+            appearance="overlay"
+            onPick={handleSearch}
+          />
+        </div>
+      </div>
 
       {/* Primary action, kept above the sheet and out of the way when it is open */}
       <AuthGatedLink

@@ -2,11 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { Map, AdvancedMarker, Pin, useMap } from "@vis.gl/react-google-maps";
+import type { LatLng } from "@/types/common";
 
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAP_ID;
 
 export type PanTarget = {
-  point: google.maps.LatLngLiteral;
+  point: LatLng;
   zoom?: number;
   /** Bumped on every request, so panning twice to one place still moves. */
   token: number;
@@ -15,7 +16,7 @@ export type PanTarget = {
 /** A tap on a label names a place; a tap on bare ground only gives a point. */
 export type MapPick =
   | { kind: "place"; placeId: string }
-  | { kind: "point"; point: google.maps.LatLngLiteral };
+  | { kind: "point"; point: LatLng };
 
 /**
  * Drives the camera from inside <Map>, where useMap() resolves the instance.
@@ -82,9 +83,9 @@ export function PlacePickerMap({
   panTarget,
   onPick,
 }: {
-  initialCenter: google.maps.LatLngLiteral;
+  initialCenter: LatLng;
   initialZoom: number;
-  marker: google.maps.LatLngLiteral | null;
+  marker: LatLng | null;
   panTarget: PanTarget | null;
   onPick: (pick: MapPick) => void;
 }) {
