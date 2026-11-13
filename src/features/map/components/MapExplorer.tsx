@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
+import { radius } from "@/components/ui/tokens";
 import { AuthGatedLink } from "@/features/auth";
 import { MapView } from "./MapView";
 import { MapSearchBar } from "./MapSearchBar";
@@ -103,7 +104,7 @@ export function MapExplorer({
             ? "none"
             : "bottom 300ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms",
         }}
-        className={`absolute right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-accent/25 transition-colors hover:bg-accent-hover ${
+        className={`absolute right-4 z-10 flex h-14 w-14 items-center justify-center bg-accent text-white shadow-lg shadow-accent/25 transition-colors hover:bg-accent-hover ${radius.round} ${
           sheet.snap === "full" ? "pointer-events-none opacity-0" : "opacity-100"
         }`}
       >

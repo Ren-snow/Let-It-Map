@@ -2,10 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, Navigation, Pencil } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { DeletePostButton } from "../components/DeletePostButton";
 import * as postService from "@/server/post/service";
 import { MapProvider } from "@/components/map/MapProvider";
 import { LocationMiniMap } from "@/components/map/LocationMiniMap";
+import { Avatar } from "@/components/ui/Avatar";
+import { buttonClass } from "@/components/ui/Button";
+import { page, radius } from "@/components/ui/tokens";
+import { longDate } from "@/lib/format";
+import { directionsUrl } from "@/lib/maps";
+import { DeletePostButton } from "../components/DeletePostButton";
 
 export type PostDetailScreenProps = {
   params: Promise<{ id: string }>;
@@ -19,15 +24,8 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
 
   const isAuthor = session?.user?.id === post.user.id;
 
-  const initials = post.user.name?.charAt(0).toUpperCase() ?? "?";
-  const publishedAt = post.createdAt.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-
   return (
-    <article className="mx-auto max-w-2xl px-5 py-8">
+    <article className={`${page.container} ${page.narrow}`}>
       <Link
         href="/posts"
         className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-foreground"
@@ -45,7 +43,11 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
           <div className="flex shrink-0 gap-2">
             <Link
               href={`/posts/${post.id}/edit`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
+              className={buttonClass({
+                variant: "outline",
+                size: "sm",
+                className: "text-muted hover:text-foreground",
+              })}
             >
               <Pencil className="h-4 w-4" />
               Edit
@@ -56,23 +58,10 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
       </div>
 
       <div className="mt-4 flex items-center gap-3">
-        {post.user.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={post.user.image}
-            alt=""
-            className="h-9 w-9 rounded-full object-cover"
-          />
-        ) : (
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-alt text-xs font-medium text-muted">
-            {initials}
-          </div>
-        )}
+        <Avatar name={post.user.name} image={post.user.image} size="md" />
         <div>
-          <p className="text-sm font-medium">
-            {post.user.name ?? "Anonymous"}
-          </p>
-          <p className="text-xs text-faint">{publishedAt}</p>
+          <p className="text-sm font-medium">{post.user.name ?? "Anonymous"}</p>
+          <p className="text-xs text-faint">{longDate(post.createdAt)}</p>
         </div>
       </div>
 
@@ -80,7 +69,9 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
         {post.description}
       </p>
 
-      <section className="mt-8 overflow-hidden rounded-2xl border border-border">
+      <section
+        className={`mt-8 overflow-hidden border border-border ${radius.panel}`}
+      >
         <div className="h-56">
           <MapProvider>
             <LocationMiniMap
@@ -101,11 +92,11 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
             )}
           </div>
           <a
-            href={`https://www.google.com/maps/dir/?api=1&destination=${post.location.latitude},${post.location.longitude}`}
+            href={directionsUrl(post.location.latitude, post.location.longitude)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Directions"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border transition-colors hover:bg-foreground/5"
+            className={`flex h-9 w-9 shrink-0 items-center justify-center border border-border transition-colors hover:bg-surface-alt ${radius.control}`}
           >
             <Navigation className="h-4 w-4" />
           </a>

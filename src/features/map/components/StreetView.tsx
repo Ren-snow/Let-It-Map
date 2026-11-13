@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useMap, useMapsLibrary } from "@vis.gl/react-google-maps";
+import { radius } from "@/components/ui/tokens";
 
 export function StreetView({ lat, lng }: { lat: number; lng: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -38,8 +39,8 @@ export function StreetView({ lat, lng }: { lat: number; lng: number }) {
 
   return (
     <div className="relative h-full w-full">
-      <div ref={containerRef} className="h-full w-full rounded-xl" />
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-surface-alt text-sm text-muted opacity-0 transition-opacity [:has([data-no-streetview])>&]:opacity-100">
+      <div ref={containerRef} className={`h-full w-full ${radius.control}`} />
+      <div className={`pointer-events-none absolute inset-0 flex items-center justify-center bg-surface-alt text-sm text-muted opacity-0 transition-opacity [:has([data-no-streetview])>&]:opacity-100 ${radius.control}`}>
         Street View is not available for this location
       </div>
     </div>

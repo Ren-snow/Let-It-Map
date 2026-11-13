@@ -1,5 +1,10 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { buttonClass } from "@/components/ui/Button";
+
+const STEP = buttonClass({ variant: "outline", size: "sm" });
+/** Same box, but it goes nowhere — so it reads as unavailable, not clickable. */
+const STEP_SPENT = `${buttonClass({ variant: "outline", size: "sm" })} cursor-default text-faint hover:bg-surface`;
 
 export default function Pagination({
   page,
@@ -12,23 +17,20 @@ export default function Pagination({
 }) {
   if (totalPages <= 1) return null;
 
-  function buildHref(p: number) {
-    const params = new URLSearchParams({ tab, page: String(p) });
+  function buildHref(target: number) {
+    const params = new URLSearchParams({ tab, page: String(target) });
     return `/posts?${params.toString()}`;
   }
 
   return (
     <div className="flex items-center justify-center gap-3 pt-2">
       {page > 1 ? (
-        <Link
-          href={buildHref(page - 1)}
-          className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-alt"
-        >
+        <Link href={buildHref(page - 1)} className={STEP}>
           <ChevronLeft className="h-4 w-4" />
           Previous
         </Link>
       ) : (
-        <span className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-faint">
+        <span className={STEP_SPENT}>
           <ChevronLeft className="h-4 w-4" />
           Previous
         </span>
@@ -39,15 +41,12 @@ export default function Pagination({
       </span>
 
       {page < totalPages ? (
-        <Link
-          href={buildHref(page + 1)}
-          className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-alt"
-        >
+        <Link href={buildHref(page + 1)} className={STEP}>
           Next
           <ChevronRight className="h-4 w-4" />
         </Link>
       ) : (
-        <span className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-faint">
+        <span className={STEP_SPENT}>
           Next
           <ChevronRight className="h-4 w-4" />
         </span>

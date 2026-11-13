@@ -1,3 +1,5 @@
+import { radius } from "@/components/ui/tokens";
+
 const STEPS = ["Place", "Write", "Review"];
 
 /** A bar per step. Filled bars are done, the labelled one is where you are. */
@@ -19,7 +21,7 @@ export function StepIndicator({ current }: { current: number }) {
               aria-current={isCurrent ? "step" : undefined}
             >
               <div
-                className={`h-1 rounded-full transition-colors ${
+                className={`h-1 transition-colors ${radius.round} ${
                   step <= current ? "bg-accent" : "bg-border"
                 }`}
               />

@@ -30,7 +30,10 @@ src/
 │   ├── (app)/            # Full-screen shell + TabBar
 │   ├── (content)/        # Header + Footer website chrome
 │   └── api/
-├── components/       # Shared UI components (layout/, ui/, map/)
+├── components/
+│   ├── ui/               # Primitives + the design scale (tokens.ts)
+│   ├── layout/           # Header, Footer, TabBar
+│   └── map/              # Anything that needs the Google Maps provider
 ├── server/           # Backend — three tiers, one folder per domain
 │   ├── api/              # Assembly + cross-cutting: app, middleware, onError
 │   ├── db/               # Drizzle client + schema
@@ -75,7 +78,10 @@ src/
 - **Ownership:** a write repository merges the owner into the WHERE clause (`updateOwned`, `deleteOwned`) and returns `null` on no match; the service turns that into a `ForbiddenError`. Never read-then-write to check an owner.
 - **Validation:** Every route validates with `zValidator` against a schema in `server/schema/`. The same schemas are importable from the client.
 - **App shell:** `(app)` screens are full screen with a bottom `TabBar`; size them with `--app-height` (`100dvh` minus the tab bar), never `h-screen`/`vh`. `(content)` keeps the Header/Footer website chrome.
-- **Styling:** Tailwind utility classes. Custom design tokens defined in `globals.css` (Burnt Sienna accent, Forest Teal secondary, warm stone palette).
+- **Styling:** Tailwind utility classes. Colours are CSS custom properties in `globals.css` (Burnt Sienna accent, Forest Teal secondary, warm stone palette).
+- **Design scale:** radius and page rhythm come from `components/ui/tokens.ts`, never from a hand-written `rounded-*` or page gutter. Three radii — `radius.control` for buttons, inputs, pills and rows; `radius.panel` for cards, modals and map frames; `radius.round` for avatars, the FAB and handles — plus `radius.sheet` for the bottom sheet. A panel inside a panel steps down to a literal `rounded-lg`, and that is the only hand-written radius allowed.
+- **UI primitives:** `components/ui/` owns `Button`/`buttonClass`, `Card`, `TextField`, `TextArea`, `Avatar`, `EmptyState`, `ErrorMessage`, `Modal`, `ConfirmDialog`, `PinMark`/`PinBadge`. Reach for one before writing a bordered box or a styled button. `buttonClass` exists because a button here is as often a `<Link>` or an `<a>`; `<Button>` is for a real `<button>`. Two button sizes (`sm`, `md`) and four variants (`primary`, `neutral`, `outline`, `ghost`) — no other combinations.
+- **Remote images:** only `Avatar` renders one, which is why the `next/no-img-element` exemption lives there and nowhere else.
 - **DB schema:** Defined in `src/server/db/schema.ts`. UUIDs for primary keys, snake_case column names, cascade deletes on foreign keys.
 - **Types:** Domain types in `server/*/types.ts` (returned by repositories), shared types in `types/common.ts`. UI-only types stay in the component file.
 - **File naming:** PascalCase for components (`PostCard.tsx`), camelCase for utilities/actions (`queries.ts`, `actions.ts`).

@@ -1,7 +1,8 @@
 "use client";
 
+import { TextField } from "@/components/ui/TextField";
+import { TextArea } from "@/components/ui/TextArea";
 import { PlacePill } from "./PlacePill";
-import { fieldClass, labelClass } from "./formStyles";
 import type { PlaceDetails } from "@/types/common";
 
 const DESCRIPTION_LIMIT = 2000;
@@ -24,38 +25,24 @@ export function PostDetailsStep({
     <div className="space-y-5">
       <PlacePill name={place.name} address={place.address} />
 
-      <div>
-        <label htmlFor="title" className={labelClass}>
-          Title
-        </label>
-        <input
-          id="title"
-          type="text"
-          value={title}
-          onChange={(e) => onTitleChange(e.target.value)}
-          maxLength={100}
-          placeholder="e.g. Walked the crossing at 7am"
-          className={fieldClass}
-        />
-      </div>
+      <TextField
+        id="title"
+        label="Title"
+        value={title}
+        onChange={(e) => onTitleChange(e.target.value)}
+        maxLength={100}
+        placeholder="e.g. Walked the crossing at 7am"
+      />
 
-      <div>
-        <label htmlFor="description" className={labelClass}>
-          Description
-        </label>
-        <textarea
-          id="description"
-          value={description}
-          onChange={(e) => onDescriptionChange(e.target.value)}
-          maxLength={DESCRIPTION_LIMIT}
-          rows={7}
-          placeholder="Share your experience at this place..."
-          className={`${fieldClass} resize-none`}
-        />
-        <p className="mt-1.5 text-right text-xs text-faint">
-          {description.length} / {DESCRIPTION_LIMIT}
-        </p>
-      </div>
+      <TextArea
+        id="description"
+        label="Description"
+        value={description}
+        onChange={(e) => onDescriptionChange(e.target.value)}
+        maxLength={DESCRIPTION_LIMIT}
+        rows={7}
+        placeholder="Share your experience at this place..."
+      />
     </div>
   );
 }

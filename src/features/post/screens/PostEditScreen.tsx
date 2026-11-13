@@ -3,6 +3,8 @@ import { LogIn } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { SignInButton } from "@/features/auth";
 import * as postService from "@/server/post/service";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { page } from "@/components/ui/tokens";
 import { EditPostForm } from "../components/EditPostForm";
 
 export type PostEditScreenProps = {
@@ -21,11 +23,8 @@ export async function PostEditScreen({ params }: PostEditScreenProps) {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-5 py-8">
-      <div className="mb-8">
-        <h1 className="font-serif text-3xl tracking-tight">Edit Post</h1>
-        <p className="mt-2 text-sm text-muted">Change what you wrote</p>
-      </div>
+    <div className={`${page.container} ${page.narrow}`}>
+      <h1 className="mb-8 font-serif text-3xl tracking-tight">Edit Post</h1>
 
       {session?.user ? (
         <EditPostForm
@@ -34,13 +33,11 @@ export async function PostEditScreen({ params }: PostEditScreenProps) {
           place={{ name: post.location.name, address: post.location.address }}
         />
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface py-16">
-          <LogIn className="h-10 w-10 text-faint" />
-          <p className="text-sm text-muted">Sign in to edit your post</p>
-          <div className="mt-2">
-            <SignInButton />
-          </div>
-        </div>
+        <EmptyState
+          icon={LogIn}
+          message="Sign in to edit your post"
+          action={<SignInButton />}
+        />
       )}
     </div>
   );

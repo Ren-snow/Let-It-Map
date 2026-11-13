@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
+import { buttonClass } from "@/components/ui/Button";
+import { page, radius } from "@/components/ui/tokens";
 
 export type AuthErrorScreenProps = {
   searchParams: Promise<{ error?: string }>;
@@ -37,8 +39,8 @@ export async function AuthErrorScreen({ searchParams }: AuthErrorScreenProps) {
   const { title, detail } = (error && MESSAGES[error]) || FALLBACK;
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col items-center px-5 py-20 text-center">
-      <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-light text-accent">
+    <div className={`flex max-w-xl flex-col items-center text-center ${page.container}`}>
+      <div className={`mb-5 flex h-14 w-14 items-center justify-center bg-accent-light text-accent ${radius.panel}`}>
         <TriangleAlert className="h-7 w-7" />
       </div>
 
@@ -49,10 +51,7 @@ export async function AuthErrorScreen({ searchParams }: AuthErrorScreenProps) {
         <p className="mt-4 font-mono text-xs text-faint">{error}</p>
       )}
 
-      <Link
-        href="/"
-        className="mt-8 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
-      >
+      <Link href="/" className={buttonClass({ className: "mt-8" })}>
         Back to the map
       </Link>
     </div>

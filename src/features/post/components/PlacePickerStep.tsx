@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   PlacePickerMap,
   type MapPick,
   type PanTarget,
 } from "@/components/map/PlacePickerMap";
 import { PlaceSearchInput } from "./PlaceSearchInput";
+import { radius } from "@/components/ui/tokens";
+import { PlacePill } from "./PlacePill";
 import { usePlaceLookup } from "@/hooks/usePlaceLookup";
 import type { PlaceDetails } from "@/types/common";
 
@@ -81,7 +83,7 @@ export function PlacePickerStep({
 
       {mapOrigin && (
         <>
-          <div className="h-72 overflow-hidden rounded-2xl border border-border bg-surface-alt sm:h-80">
+          <div className={`h-72 overflow-hidden border border-border bg-surface-alt sm:h-80 ${radius.panel}`}>
             <PlacePickerMap
               initialCenter={mapOrigin}
               initialZoom={PLACE_ZOOM}
@@ -96,25 +98,19 @@ export function PlacePickerStep({
           </p>
 
           {isLooking ? (
-            <div className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 text-sm text-muted">
+            <div
+              className={`flex items-center gap-3 border border-border px-4 py-3 text-sm text-muted ${radius.control}`}
+            >
               <Loader2 className="h-4 w-4 shrink-0 animate-spin text-faint" />
               Looking up this spot...
             </div>
           ) : (
             place && (
-              <div className="flex items-start gap-3 rounded-xl border border-accent bg-accent-light px-4 py-3">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">
-                    {place.name}
-                  </p>
-                  {place.address && place.address !== place.name && (
-                    <p className="truncate text-xs text-muted">
-                      {place.address}
-                    </p>
-                  )}
-                </div>
-              </div>
+              <PlacePill
+                name={place.name}
+                address={place.address}
+                tone="selected"
+              />
             )
           )}
         </>

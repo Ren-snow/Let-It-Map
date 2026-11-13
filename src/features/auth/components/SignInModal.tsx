@@ -2,6 +2,8 @@
 
 import { handleSignIn } from "@/server/api/actions/auth";
 import { Modal } from "@/components/ui/Modal";
+import { PinBadge } from "@/components/ui/PinMark";
+import { radius } from "@/components/ui/tokens";
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -22,18 +24,6 @@ function GitHubIcon({ className }: { className?: string }) {
   );
 }
 
-function PinIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className ?? "h-6 w-6"}>
-      <path
-        fillRule="evenodd"
-        d="M11.54 22.351l.07.04.028.016a.76.76 0 0 0 .723 0l.028-.015.071-.041a16.975 16.975 0 0 0 1.144-.742 19.58 19.58 0 0 0 2.683-2.282c1.944-1.99 3.963-4.98 3.963-8.827a8.25 8.25 0 0 0-16.5 0c0 3.846 2.02 6.837 3.963 8.827a19.58 19.58 0 0 0 3.827 3.024Z"
-        clipRule="evenodd"
-      />
-    </svg>
-  );
-}
-
 export function SignInModal({
   onClose,
   callbackUrl,
@@ -47,8 +37,8 @@ export function SignInModal({
       <div className="flex flex-col items-center px-8 py-10">
         {/* Logo & Heading */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-white">
-            <PinIcon className="h-7 w-7" />
+          <div className="mx-auto mb-4 flex justify-center">
+            <PinBadge size="lg" />
           </div>
           <h2 className="font-serif text-2xl font-bold tracking-tight text-foreground">
             Join the Journey
@@ -63,7 +53,7 @@ export function SignInModal({
           <form action={handleSignIn.bind(null, "google", callbackUrl)}>
             <button
               type="submit"
-              className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-border bg-surface px-5 py-3.5 text-sm font-semibold text-foreground transition-all hover:bg-surface-alt active:scale-[0.98]"
+              className={`flex w-full cursor-pointer items-center justify-center gap-3 border border-border bg-surface px-5 py-3 text-sm font-semibold text-foreground transition-all hover:bg-surface-alt active:scale-[0.98] ${radius.control}`}
             >
               <GoogleIcon />
               Continue with Google
@@ -73,7 +63,7 @@ export function SignInModal({
           <form action={handleSignIn.bind(null, "github", callbackUrl)}>
             <button
               type="submit"
-              className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-border bg-foreground px-5 py-3.5 text-sm font-semibold text-background transition-all hover:opacity-90 active:scale-[0.98]"
+              className={`flex w-full cursor-pointer items-center justify-center gap-3 border border-foreground bg-foreground px-5 py-3 text-sm font-semibold text-background transition-all hover:opacity-90 active:scale-[0.98] ${radius.control}`}
             >
               <GitHubIcon className="h-5 w-5 text-background" />
               Continue with GitHub

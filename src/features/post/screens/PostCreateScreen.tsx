@@ -1,8 +1,10 @@
 import { LogIn } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { CreatePostFlow } from "../components/CreatePostFlow";
-import { MapProvider } from "@/components/map/MapProvider";
 import { SignInButton } from "@/features/auth";
+import { MapProvider } from "@/components/map/MapProvider";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { page } from "@/components/ui/tokens";
+import { CreatePostFlow } from "../components/CreatePostFlow";
 import type { PlaceDetails } from "@/types/common";
 
 export type PostCreateScreenProps = {
@@ -34,25 +36,22 @@ export async function PostCreateScreen({ searchParams }: PostCreateScreenProps) 
     searchParams.then(readPlace),
     auth(),
   ]);
-  const user = session?.user;
 
   return (
-    <div className="mx-auto max-w-2xl px-5 py-8">
+    <div className={`${page.container} ${page.narrow}`}>
       <h1 className="mb-8 font-serif text-3xl tracking-tight">Create a Post</h1>
 
-      {user ? (
+      {session?.user ? (
         <MapProvider>
           <CreatePostFlow initialPlace={initialPlace} />
         </MapProvider>
       ) : (
         /* The page is public; the API is what actually rejects anonymous writes. */
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface py-16">
-          <LogIn className="h-10 w-10 text-faint" />
-          <p className="text-sm text-muted">Sign in to share a place</p>
-          <div className="mt-2">
-            <SignInButton />
-          </div>
-        </div>
+        <EmptyState
+          icon={LogIn}
+          message="Sign in to share a place"
+          action={<SignInButton />}
+        />
       )}
     </div>
   );

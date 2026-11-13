@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { usePlacePredictions } from "@/hooks/usePlacePredictions";
 import type { PlaceDetails } from "@/types/common";
-import { fieldClass, labelClass } from "./formStyles";
+import { fieldClass, labelClass } from "@/components/ui/TextField";
 
 /**
  * Finds a place by name. Reporting one is a request to go there — what gets

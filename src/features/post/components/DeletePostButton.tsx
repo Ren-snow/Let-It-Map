@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { api } from "@/lib/api/client";
-import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export function DeletePostButton({ postId }: { postId: string }) {
   const router = useRouter();
@@ -38,52 +39,29 @@ export function DeletePostButton({ postId }: { postId: string }) {
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         onClick={() => setIsAsking(true)}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
+        className="text-muted hover:text-foreground"
       >
         <Trash2 className="h-4 w-4" />
         Delete
-      </button>
+      </Button>
 
       {isAsking && (
-        <Modal onClose={() => (isDeleting ? undefined : setIsAsking(false))}>
-          <div className="px-8 py-10">
-            <h3 className="text-center font-serif text-xl tracking-tight">
-              Delete this post?
-            </h3>
-            <p className="mt-2 text-center text-sm text-muted">
-              This cannot be undone. The place itself stays on the map if other
-              posts point to it.
-            </p>
-
-            {error && (
-              <p className="mt-5 rounded-xl bg-accent-light px-4 py-3 text-sm text-accent">
-                {error}
-              </p>
-            )}
-
-            <div className="mt-8 flex justify-end gap-3">
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => setIsAsking(false)}
-                className="rounded-xl px-6 py-3 text-sm font-semibold transition-all hover:bg-foreground/5 active:scale-[0.98] disabled:opacity-50"
-              >
-                Keep it
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => void remove()}
-                className="rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-accent-hover active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
-              >
-                {isDeleting ? "Deleting..." : "Delete"}
-              </button>
-            </div>
-          </div>
-        </Modal>
+        <ConfirmDialog
+          title="Delete this post?"
+          description="This cannot be undone. The place itself stays on the map if other posts point to it."
+          error={error}
+          confirmLabel="Delete"
+          pendingLabel="Deleting..."
+          cancelLabel="Keep it"
+          isPending={isDeleting}
+          onConfirm={() => void remove()}
+          onClose={() => setIsAsking(false)}
+        />
       )}
     </>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { radius } from "./tokens";
 
 export function Modal({
   onClose,
@@ -35,7 +36,7 @@ export function Modal({
       ref={dialogRef}
       onClick={handleBackdropClick}
       onCancel={onClose}
-      className="fixed inset-0 m-auto w-full max-w-sm rounded-2xl border border-border bg-surface p-0 shadow-xl backdrop:bg-foreground/40 backdrop:backdrop-blur-sm"
+      className={`fixed inset-0 m-auto w-full max-w-sm border border-border bg-surface p-0 shadow-xl backdrop:bg-foreground/40 backdrop:backdrop-blur-sm ${radius.panel}`}
     >
       {children}
     </dialog>

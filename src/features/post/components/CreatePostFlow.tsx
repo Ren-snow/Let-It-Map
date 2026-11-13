@@ -8,11 +8,8 @@ import { StepIndicator } from "./StepIndicator";
 import { PlacePickerStep } from "./PlacePickerStep";
 import { PostDetailsStep } from "./PostDetailsStep";
 import { PostReviewStep } from "./PostReviewStep";
-import {
-  errorBoxClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from "./formStyles";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import type { PlaceDetails } from "@/types/common";
 
 const LAST_STEP = 3;
@@ -84,7 +81,7 @@ export function CreatePostFlow({
       <StepIndicator current={step} />
 
       <div className="mt-8">
-        {error && <div className={`mb-6 ${errorBoxClass}`}>{error}</div>}
+        {error && <ErrorMessage className="mb-6">{error}</ErrorMessage>}
 
         {step === 1 && <PlacePickerStep place={place} onSelect={setPlace} />}
 
@@ -108,37 +105,33 @@ export function CreatePostFlow({
       {/* Sticky above the tab bar, so the next action survives the keyboard. */}
       <div className="sticky bottom-nav -mx-5 mt-8 flex items-center gap-3 border-t border-border bg-background/90 px-5 py-4 backdrop-blur-xl">
         {step === 1 ? (
-          <Link href="/posts" className={secondaryButtonClass}>
+          <Link href="/posts" className={buttonClass({ variant: "ghost" })}>
             Cancel
           </Link>
         ) : (
-          <button
-            type="button"
-            onClick={() => setStep(step - 1)}
-            className={secondaryButtonClass}
-          >
+          <Button type="button" variant="ghost" onClick={() => setStep(step - 1)}>
             Back
-          </button>
+          </Button>
         )}
 
         {step < LAST_STEP ? (
-          <button
+          <Button
             type="button"
             disabled={!canGoOn}
             onClick={() => setStep(step + 1)}
-            className={`flex-1 ${primaryButtonClass}`}
+            className="flex-1"
           >
             Next
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             type="button"
             disabled={isSubmitting}
             onClick={() => void publish()}
-            className={`flex-1 ${primaryButtonClass}`}
+            className="flex-1"
           >
             {isSubmitting ? "Publishing..." : "Publish"}
-          </button>
+          </Button>
         )}
       </div>
     </div>

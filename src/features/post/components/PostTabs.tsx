@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { radius } from "@/components/ui/tokens";
 
 const TABS = [
   { key: "all", label: "Everyone's Posts" },
@@ -22,12 +23,15 @@ export default function PostTabs({ currentTab }: { currentTab: TabKey }) {
   }
 
   return (
-    <div className="flex gap-1 rounded-lg bg-surface-alt p-1">
+    /* Nested in a control, so the tabs themselves step down one radius. */
+    <div className={`flex gap-1 bg-surface-alt p-1 ${radius.control}`}>
       {TABS.map(({ key, label }) => (
         <button
           key={key}
+          type="button"
           onClick={() => handleTabClick(key)}
-          className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+          aria-current={currentTab === key ? "page" : undefined}
+          className={`flex-1 cursor-pointer rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
             currentTab === key
               ? "bg-surface text-foreground shadow-sm"
               : "text-muted hover:text-foreground"
