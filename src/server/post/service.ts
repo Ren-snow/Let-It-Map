@@ -33,6 +33,11 @@ export async function list({
   return { data, total, page, totalPages: Math.ceil(total / pageSize) };
 }
 
+/** How many posts someone has written, for a summary that links to the list. */
+export async function countByAuthor(userId: string): Promise<number> {
+  return postRepo.countAll(dbClient, { userId });
+}
+
 /** Absence is a normal outcome for a read, so this returns null rather than throwing. */
 export async function get(id: string): Promise<PostDetail | null> {
   if (!UUID_PATTERN.test(id)) return null;
