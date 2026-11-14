@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Map, AdvancedMarker, Pin, useMap } from "@vis.gl/react-google-maps";
+import { MapPicks, type MapPick } from "./MapPicks";
 import type { LatLng } from "@/types/common";
 
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAP_ID;
@@ -13,59 +14,18 @@ export type PanTarget = {
   token: number;
 };
 
-/** A tap on a label names a place; a tap on bare ground only gives a point. */
-export type MapPick =
-  | { kind: "place"; placeId: string }
-  | { kind: "point"; point: LatLng };
-
 /**
  * Drives the camera from inside <Map>, where useMap() resolves the instance.
  * Renders nothing.
  */
-function PickerCamera({
-  panTarget,
-  onPick,
-}: {
-  panTarget: PanTarget | null;
-  onPick: (pick: MapPick) => void;
-}) {
+function PickerCamera({ panTarget }: { panTarget: PanTarget | null }) {
   const map = useMap();
-
-  // The listener is attached once; the callback is read fresh when it fires.
-  const handler = useRef(onPick);
-  useEffect(() => {
-    handler.current = onPick;
-  }, [onPick]);
 
   useEffect(() => {
     if (!map || !panTarget) return;
     map.panTo(panTarget.point);
     if (panTarget.zoom !== undefined) map.setZoom(panTarget.zoom);
   }, [map, panTarget]);
-
-  useEffect(() => {
-    if (!map) return;
-
-    const click = map.addListener(
-      "click",
-      (event: google.maps.MapMouseEvent | google.maps.IconMouseEvent) => {
-        // Tapping a point-of-interest label hands us its place id directly.
-        if ("placeId" in event && event.placeId) {
-          event.stop(); // Suppress Google's own info window.
-          handler.current({ kind: "place", placeId: event.placeId });
-          return;
-        }
-        const latLng = event.latLng;
-        if (!latLng) return;
-        handler.current({
-          kind: "point",
-          point: { lat: latLng.lat(), lng: latLng.lng() },
-        });
-      },
-    );
-
-    return () => click.remove();
-  }, [map]);
 
   return null;
 }
@@ -100,7 +60,8 @@ export function PlacePickerMap({
       clickableIcons
       mapId={MAP_ID}
     >
-      <PickerCamera panTarget={panTarget} onPick={onPick} />
+      <PickerCamera panTarget={panTarget} />
+      <MapPicks onPick={onPick} />
 
       {marker && (
         <AdvancedMarker position={marker}>

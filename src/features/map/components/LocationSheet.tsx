@@ -8,16 +8,18 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { radius } from "@/components/ui/tokens";
 import { directionsUrl } from "@/lib/maps";
 import { StreetView } from "./StreetView";
+import { placeOf, type Selection } from "../types";
 import type { Snap } from "../hooks/useBottomSheet";
+import type { PlaceDetails } from "@/types/common";
 import type { LocationWithPosts } from "@/server/location/types";
 
-function createPostUrl(location: LocationWithPosts) {
+function createPostUrl(place: PlaceDetails) {
   const params = new URLSearchParams({
-    placeId: location.placeId,
-    name: location.name,
-    address: location.address,
-    lat: String(location.latitude),
-    lng: String(location.longitude),
+    placeId: place.placeId,
+    name: place.name,
+    address: place.address,
+    lat: String(place.lat),
+    lng: String(place.lng),
   });
   return `/posts/create?${params.toString()}`;
 }
@@ -29,7 +31,7 @@ function postCountLabel(count: number) {
 const ROW = `block w-full border border-border bg-background p-4 text-left transition-colors hover:bg-surface-alt ${radius.control}`;
 
 export function LocationSheet({
-  location,
+  selection,
   isAuthenticated,
   areaLocations,
   areaPostCount,
@@ -40,7 +42,7 @@ export function LocationSheet({
   isDragging,
   dragHandlers,
 }: {
-  location: LocationWithPosts | null;
+  selection: Selection | null;
   isAuthenticated: boolean;
   areaLocations: LocationWithPosts[];
   areaPostCount: number;
@@ -51,6 +53,9 @@ export function LocationSheet({
   isDragging: boolean;
   dragHandlers: React.ComponentProps<"div">;
 }) {
+  const place = selection ? placeOf(selection) : null;
+  const posts = selection?.kind === "saved" ? selection.location.posts : [];
+
   return (
     <section
       aria-label="Location details"
@@ -70,10 +75,10 @@ export function LocationSheet({
       >
         <div className={`mx-auto h-1 w-9 bg-border ${radius.round}`} />
 
-        {location ? (
+        {place ? (
           <div className="mt-3">
-            <h2 className="font-serif text-xl leading-tight">{location.name}</h2>
-            <p className="mt-1 truncate text-sm text-muted">{location.address}</p>
+            <h2 className="font-serif text-xl leading-tight">{place.name}</h2>
+            <p className="mt-1 truncate text-sm text-muted">{place.address}</p>
           </div>
         ) : (
           <p className="mt-3 text-sm text-muted">
@@ -83,19 +88,19 @@ export function LocationSheet({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
-        {location ? (
+        {place ? (
           <>
             <div className="flex gap-2">
               <AuthGatedLink
-                href={createPostUrl(location)}
+                href={createPostUrl(place)}
                 isAuthenticated={isAuthenticated}
                 className={buttonClass({ size: "sm", className: "flex-1" })}
               >
                 <PenLine className="h-4 w-4" />
-                Post here
+                {posts.length > 0 ? "Post here" : "Be the first"}
               </AuthGatedLink>
               <a
-                href={directionsUrl(location.latitude, location.longitude)}
+                href={directionsUrl(place.lat, place.lng)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={buttonClass({
@@ -112,27 +117,38 @@ export function LocationSheet({
             {/* Street View — only worth rendering once the sheet is open enough */}
             {snap !== "peek" && (
               <div className={`mt-4 h-44 overflow-hidden ${radius.control}`}>
-                <StreetView lat={location.latitude} lng={location.longitude} />
+                <StreetView lat={place.lat} lng={place.lng} />
               </div>
             )}
 
-            <h3 className="mt-5 text-sm font-semibold">
-              {postCountLabel(location.posts.length)}
-            </h3>
-            <ul className="mt-2 space-y-2">
-              {location.posts.map((post) => (
-                <li key={post.id}>
-                  <Link href={`/posts/${post.id}`} className={ROW}>
-                    <p className="font-medium">{post.title}</p>
-                    {post.userName && (
-                      <p className="mt-1 text-sm text-muted">
-                        by {post.userName}
-                      </p>
-                    )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {posts.length > 0 ? (
+              <>
+                <h3 className="mt-5 text-sm font-semibold">
+                  {postCountLabel(posts.length)}
+                </h3>
+                <ul className="mt-2 space-y-2">
+                  {posts.map((post) => (
+                    <li key={post.id}>
+                      <Link href={`/posts/${post.id}`} className={ROW}>
+                        <p className="font-medium">{post.title}</p>
+                        {post.userName && (
+                          <p className="mt-1 text-sm text-muted">
+                            by {post.userName}
+                          </p>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <EmptyState
+                surface="plain"
+                icon={PenLine}
+                message="No posts here yet"
+                hint="Yours would be the first"
+              />
+            )}
           </>
         ) : areaLocations.length > 0 ? (
           /* Nothing picked yet: the places currently on screen */

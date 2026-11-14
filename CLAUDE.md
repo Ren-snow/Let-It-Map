@@ -50,7 +50,8 @@ src/
 │       ├── index.ts      # Public surface. Everything else is internal
 │       ├── screens/      # Whole screens. The ONLY place UI fetches data
 │       ├── components/   # Presentational. Props only
-│       └── hooks/
+│       ├── hooks/
+│       └── types.ts      # Types the feature's own pieces pass around
 ├── hooks/            # Hooks shared across features
 ├── lib/              # Shared config (auth/) and the typed API client (api/)
 └── types/            # Shared types
@@ -83,6 +84,7 @@ src/
 - **UI primitives:** `components/ui/` owns `Button`/`buttonClass`, `Card`, `TextField`, `TextArea`, `Avatar`, `EmptyState`, `ErrorMessage`, `Modal`, `ConfirmDialog`, `PinMark`/`PinBadge`. Reach for one before writing a bordered box or a styled button. `buttonClass` exists because a button here is as often a `<Link>` or an `<a>`; `<Button>` is for a real `<button>`. Two button sizes (`sm`, `md`) and four variants (`primary`, `neutral`, `outline`, `ghost`) — no other combinations.
 - **Remote images:** only `Avatar` renders one, which is why the `next/no-img-element` exemption lives there and nowhere else.
 - **Google's types:** use them where we hold one of their objects — a `MapMouseEvent` has a `stop()`, an `AutocompleteSuggestion` is an SDK instance, and re-declaring either would be copying behaviour. Use our own where we only hold data that happens to match: a point is `LatLng` from `types/common`, not `google.maps.LatLngLiteral`. They are structurally identical, so nothing needs casting at the SDK boundary, and a shared hook stops depending on an ambient global to compile. `types/google-maps.d.ts` references `@types/google.maps` outright so the files that do need the namespace resolve it the same way everywhere.
+- **Selecting a place on the map:** the map screen's sheet shows a `Selection` (`features/map/types.ts`) — either a location we have a row for or a `PlaceDetails` we do not. It is a union rather than a location with an empty `posts` array because a place nobody has written about has no id, and faking one would let a caller link to a row that is not there. Taps come from `components/map/MapPicks`, shared with the create flow, and a tapped place that matches an existing `placeId` opens as that location instead of as a stranger.
 - **Places API:** `hooks/usePlaceSearch` (autocomplete) and `hooks/usePlaceLookup` (place by id, address by point) are the only callers of Google Places, and both use the current API — `AutocompleteSuggestion` and `Place`, not the `AutocompleteService`/`PlacesService` pair Google closed to new projects in March 2025. They hand back our own `PlaceSuggestion`/`PlaceDetails` from `types/common`, so no component sees a Google shape. `components/map/PlaceSearchBox` is the only place search UI: the map screen and the create flow differ by a prop, not a fork.
 - **DB schema:** Defined in `src/server/db/schema.ts`. UUIDs for primary keys, snake_case column names, cascade deletes on foreign keys.
 - **Types:** Domain types in `server/*/types.ts` (returned by repositories), shared types in `types/common.ts`. UI-only types stay in the component file.

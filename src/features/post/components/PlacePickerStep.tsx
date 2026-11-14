@@ -2,11 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
-import {
-  PlacePickerMap,
-  type MapPick,
-  type PanTarget,
-} from "@/components/map/PlacePickerMap";
+import { PlacePickerMap, type PanTarget } from "@/components/map/PlacePickerMap";
+import type { MapPick } from "@/components/map/MapPicks";
 import { PlaceSearchBox } from "@/components/map/PlaceSearchBox";
 import { radius } from "@/components/ui/tokens";
 import { PlacePill } from "./PlacePill";
@@ -92,10 +89,6 @@ export function PlacePickerStep({
               onPick={handleMapPick}
             />
           </div>
-
-          <p className="px-1 text-xs text-faint">
-            Tap the map to move the pin. Dragging only changes the view.
-          </p>
 
           {isLooking ? (
             <div

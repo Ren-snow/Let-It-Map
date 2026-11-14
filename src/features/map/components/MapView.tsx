@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { Map, AdvancedMarker, Pin, useMap, useMapsLibrary } from "@vis.gl/react-google-maps";
 import type { MapEvent } from "@vis.gl/react-google-maps";
+import { MapPicks, type MapPick } from "@/components/map/MapPicks";
+import { placeOf, type Selection } from "../types";
 import type { PlaceDetails } from "@/types/common";
 import type { LocationWithPosts } from "@/server/location/types";
 
@@ -12,18 +14,22 @@ const SINGLE_PIN_ZOOM = 14;
 const SEARCH_ZOOM = 15;
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAP_ID;
 
+function isSelected(selection: Selection | null, location: LocationWithPosts) {
+  return selection?.kind === "saved" && selection.location.id === location.id;
+}
+
 /**
  * Drives the camera from inside <Map>, where useMap() resolves the instance.
  * Renders nothing.
  */
 function MapCamera({
   locations,
-  selected,
+  selection,
   focus,
   bottomInset,
 }: {
   locations: LocationWithPosts[];
-  selected: LocationWithPosts | null;
+  selection: Selection | null;
   focus: PlaceDetails | null;
   bottomInset: number;
 }) {
@@ -62,10 +68,11 @@ function MapCamera({
 
   // Lift the selected pin above the sheet.
   useEffect(() => {
-    if (!map || !selected) return;
-    map.panTo({ lat: selected.latitude, lng: selected.longitude });
+    if (!map || !selection) return;
+    const place = placeOf(selection);
+    map.panTo({ lat: place.lat, lng: place.lng });
     map.panBy(0, bottomInsetRef.current / 2);
-  }, [map, selected]);
+  }, [map, selection]);
 
   useEffect(() => {
     if (!map || !focus) return;
@@ -78,19 +85,24 @@ function MapCamera({
 
 export function MapView({
   locations,
-  selected,
+  selection,
   onSelect,
+  onPick,
   focus,
   bottomInset,
   onBoundsChange,
 }: {
   locations: LocationWithPosts[];
-  selected: LocationWithPosts | null;
+  selection: Selection | null;
   onSelect: (location: LocationWithPosts) => void;
+  onPick: (pick: MapPick) => void;
   focus: PlaceDetails | null;
   bottomInset: number;
   onBoundsChange: (bounds: google.maps.LatLngBoundsLiteral | null) => void;
 }) {
+  // A place nobody has posted about yet, so it has no pin of its own.
+  const pending = selection?.kind === "new" ? placeOf(selection) : null;
+
   return (
     <Map
       defaultCenter={FALLBACK_CENTER}
@@ -98,16 +110,19 @@ export function MapView({
       className="h-full w-full"
       gestureHandling="greedy"
       disableDefaultUI
+      /* Labels have to be clickable for MapPicks to hear a tap on one. */
+      clickableIcons
       mapId={MAP_ID}
       // idle fires once the camera settles, so this does not run mid-gesture.
       onIdle={(e: MapEvent) => onBoundsChange(e.map.getBounds()?.toJSON() ?? null)}
     >
       <MapCamera
         locations={locations}
-        selected={selected}
+        selection={selection}
         focus={focus}
         bottomInset={bottomInset}
       />
+      <MapPicks onPick={onPick} />
 
       {locations.map((location) => (
         <AdvancedMarker
@@ -116,12 +131,19 @@ export function MapView({
           onClick={() => onSelect(location)}
         >
           <Pin
-            background={selected?.id === location.id ? "#1B7A6E" : "#C1623A"}
-            borderColor={selected?.id === location.id ? "#15665C" : "#8B3A1F"}
+            background={isSelected(selection, location) ? "#1B7A6E" : "#C1623A"}
+            borderColor={isSelected(selection, location) ? "#15665C" : "#8B3A1F"}
             glyphColor="#FFF"
           />
         </AdvancedMarker>
       ))}
+
+      {/* Hollow, because there is nothing here yet. */}
+      {pending && (
+        <AdvancedMarker position={{ lat: pending.lat, lng: pending.lng }}>
+          <Pin background="#FFFFFF" borderColor="#A8A29E" glyphColor="#A8A29E" />
+        </AdvancedMarker>
+      )}
     </Map>
   );
 }

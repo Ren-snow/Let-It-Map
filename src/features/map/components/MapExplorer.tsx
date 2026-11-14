@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
-import { radius } from "@/components/ui/tokens";
 import { AuthGatedLink } from "@/features/auth";
-import { MapView } from "./MapView";
 import { PlaceSearchBox } from "@/components/map/PlaceSearchBox";
+import type { MapPick } from "@/components/map/MapPicks";
+import { radius } from "@/components/ui/tokens";
+import { usePlaceLookup } from "@/hooks/usePlaceLookup";
+import { MapView } from "./MapView";
 import { LocationSheet } from "./LocationSheet";
 import { useBottomSheet } from "../hooks/useBottomSheet";
+import type { Selection } from "../types";
 import type { PlaceDetails } from "@/types/common";
 import type { LocationWithPosts } from "@/server/location/types";
 
@@ -35,13 +38,14 @@ export function MapExplorer({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewportHeight, setViewportHeight] = useState(0);
-  const [selected, setSelected] = useState<LocationWithPosts | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
   const [focus, setFocus] = useState<PlaceDetails | null>(null);
   const [bounds, setBounds] = useState<google.maps.LatLngBoundsLiteral | null>(
     null,
   );
 
   const sheet = useBottomSheet(viewportHeight);
+  const { fetchPlace, lookUpAddress } = usePlaceLookup();
 
   useEffect(() => {
     const element = containerRef.current;
@@ -54,19 +58,41 @@ export function MapExplorer({
   }, []);
 
   function selectLocation(location: LocationWithPosts) {
-    setSelected(location);
+    setSelection({ kind: "saved", location });
+    sheet.setSnap("half");
+  }
+
+  /**
+   * Any place at all, whether or not anyone has written about it. A place we
+   * already have posts for opens as itself rather than as a stranger.
+   */
+  function selectPlace(place: PlaceDetails) {
+    const match = locations.find((l) => l.placeId === place.placeId);
+    if (match) {
+      selectLocation(match);
+      return;
+    }
+    setSelection({ kind: "new", place });
     sheet.setSnap("half");
   }
 
   function handleSearch(place: PlaceDetails) {
     setFocus(place);
-    // Searching for a place we already have posts for opens it directly.
-    const match = locations.find((l) => l.placeId === place.placeId);
-    if (match) selectLocation(match);
+    selectPlace(place);
+  }
+
+  /** A tap names a place, or hands over ground we can find the address of. */
+  async function handlePick(pick: MapPick) {
+    const place =
+      pick.kind === "place"
+        ? await fetchPlace(pick.placeId)
+        : await lookUpAddress(pick.point);
+
+    if (place) selectPlace(place);
   }
 
   // Dragging the sheet down to peek means "I'm done with this place".
-  const activeLocation = sheet.snap === "peek" ? null : selected;
+  const activeSelection = sheet.snap === "peek" ? null : selection;
 
   // What the map is actually showing right now — this is the "area".
   const visibleLocations = bounds
@@ -83,8 +109,9 @@ export function MapExplorer({
       <div className="absolute inset-0">
         <MapView
           locations={locations}
-          selected={activeLocation}
+          selection={activeSelection}
           onSelect={selectLocation}
+          onPick={(pick) => void handlePick(pick)}
           focus={focus}
           bottomInset={sheet.visibleHeight}
           onBoundsChange={setBounds}
@@ -121,7 +148,7 @@ export function MapExplorer({
       </AuthGatedLink>
 
       <LocationSheet
-        location={activeLocation}
+        selection={activeSelection}
         isAuthenticated={isAuthenticated}
         areaLocations={visibleLocations}
         areaPostCount={areaPostCount}
