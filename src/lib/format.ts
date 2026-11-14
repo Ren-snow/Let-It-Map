@@ -34,3 +34,8 @@ export function longDate(date: Date): string {
     day: "numeric",
   });
 }
+
+/** "1 post" / "4 posts" — the plural everywhere a count is shown. */
+export function postCount(count: number): string {
+  return count === 1 ? "1 post" : `${count} posts`;
+}

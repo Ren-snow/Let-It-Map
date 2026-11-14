@@ -5,10 +5,9 @@ import * as postService from "@/server/post/service";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { page } from "@/components/ui/tokens";
-import PostCard from "../components/PostCard";
-import PostTabs from "../components/PostTabs";
-import Pagination from "../components/Pagination";
-import type { TabKey } from "../components/PostTabs";
+import { Pagination } from "@/components/ui/Pagination";
+import { PostCard } from "../components/PostCard";
+import { PostTabs, type TabKey } from "../components/PostTabs";
 
 const PAGE_SIZE = 20;
 
@@ -85,7 +84,8 @@ export async function PostListScreen({ searchParams }: PostListScreenProps) {
       <Pagination
         page={result.page}
         totalPages={result.totalPages}
-        tab={currentTab}
+        basePath="/posts"
+        params={{ tab: currentTab }}
       />
     </div>
   );

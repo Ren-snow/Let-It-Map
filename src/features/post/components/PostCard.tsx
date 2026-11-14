@@ -5,7 +5,7 @@ import { relativeTime } from "@/lib/format";
 import { PlacePill } from "./PlacePill";
 import type { PostWithDetails } from "@/server/post/types";
 
-export default function PostCard({ post }: { post: PostWithDetails }) {
+export function PostCard({ post }: { post: PostWithDetails }) {
   return (
     <Link
       href={`/posts/${post.id}`}

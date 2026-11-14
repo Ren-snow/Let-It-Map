@@ -10,7 +10,7 @@ const TABS = [
 
 export type TabKey = (typeof TABS)[number]["key"];
 
-export default function PostTabs({ currentTab }: { currentTab: TabKey }) {
+export function PostTabs({ currentTab }: { currentTab: TabKey }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 

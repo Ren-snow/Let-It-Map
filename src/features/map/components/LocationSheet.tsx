@@ -7,6 +7,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { radius } from "@/components/ui/tokens";
 import { directionsUrl } from "@/lib/maps";
+import { postCount } from "@/lib/format";
 import { StreetView } from "./StreetView";
 import { placeOf, type Selection } from "../types";
 import type { Snap } from "../hooks/useBottomSheet";
@@ -22,10 +23,6 @@ function createPostUrl(place: PlaceDetails) {
     lng: String(place.lng),
   });
   return `/posts/create?${params.toString()}`;
-}
-
-function postCountLabel(count: number) {
-  return count === 1 ? "1 post" : `${count} posts`;
 }
 
 const ROW = `block w-full border border-border bg-background p-4 text-left transition-colors hover:bg-surface-alt ${radius.control}`;
@@ -82,7 +79,7 @@ export function LocationSheet({
           </div>
         ) : (
           <p className="mt-3 text-sm text-muted">
-            {postCountLabel(areaPostCount)} in this area
+            {postCount(areaPostCount)} in this area
           </p>
         )}
       </div>
@@ -124,7 +121,7 @@ export function LocationSheet({
             {posts.length > 0 ? (
               <>
                 <h3 className="mt-5 text-sm font-semibold">
-                  {postCountLabel(posts.length)}
+                  {postCount(posts.length)}
                 </h3>
                 <ul className="mt-2 space-y-2">
                   {posts.map((post) => (
@@ -166,7 +163,7 @@ export function LocationSheet({
                       {areaLocation.address}
                     </p>
                     <p className="mt-1 text-xs text-faint">
-                      {postCountLabel(areaLocation.posts.length)}
+                      {postCount(areaLocation.posts.length)}
                     </p>
                   </div>
                   <ChevronRight className="h-4 w-4 shrink-0 text-faint" />
