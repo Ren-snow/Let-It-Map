@@ -5,6 +5,7 @@ import { Map, AdvancedMarker, Pin, useMap, useMapsLibrary } from "@vis.gl/react-
 import type { MapEvent } from "@vis.gl/react-google-maps";
 import { MapPicks, type MapPick } from "@/components/map/MapPicks";
 import { placeOf, type Selection } from "../types";
+import { densestCluster, minZoomFor } from "../geo";
 import type { PlaceDetails } from "@/types/common";
 import type { LocationWithPosts } from "@/server/location/types";
 
@@ -43,21 +44,26 @@ function MapCamera({
     bottomInsetRef.current = bottomInset;
   }, [bottomInset]);
 
-  // Frame every pin on first load instead of a hardcoded city.
+  // Open on the busiest neighbourhood rather than on every pin at once.
   useEffect(() => {
     if (!map || !core || hasFitted.current || locations.length === 0) return;
     hasFitted.current = true;
 
-    if (locations.length === 1) {
-      map.setCenter({ lat: locations[0].latitude, lng: locations[0].longitude });
+    const cluster = densestCluster(locations);
+
+    if (cluster.length === 1) {
+      map.setCenter({ lat: cluster[0].latitude, lng: cluster[0].longitude });
       map.setZoom(SINGLE_PIN_ZOOM);
       return;
     }
 
     const bounds = new core.LatLngBounds();
-    for (const location of locations) {
+    for (const location of cluster) {
       bounds.extend({ lat: location.latitude, lng: location.longitude });
     }
+    // fitBounds does something arbitrary with an empty box rather than nothing.
+    if (bounds.isEmpty()) return;
+
     map.fitBounds(bounds, {
       top: 88,
       right: 32,
@@ -90,6 +96,7 @@ export function MapView({
   onPick,
   focus,
   bottomInset,
+  viewportHeight,
   onBoundsChange,
 }: {
   locations: LocationWithPosts[];
@@ -98,6 +105,8 @@ export function MapView({
   onPick: (pick: MapPick) => void;
   focus: PlaceDetails | null;
   bottomInset: number;
+  /** Measured, so the zoom floor matches the frame this map actually has. */
+  viewportHeight: number;
   onBoundsChange: (bounds: google.maps.LatLngBoundsLiteral | null) => void;
 }) {
   // A place nobody has posted about yet, so it has no pin of its own.
@@ -112,6 +121,7 @@ export function MapView({
       disableDefaultUI
       /* Labels have to be clickable for MapPicks to hear a tap on one. */
       clickableIcons
+      minZoom={minZoomFor(viewportHeight)}
       mapId={MAP_ID}
       // idle fires once the camera settles, so this does not run mid-gesture.
       onIdle={(e: MapEvent) => onBoundsChange(e.map.getBounds()?.toJSON() ?? null)}

@@ -11,23 +11,9 @@ import { MapView } from "./MapView";
 import { LocationSheet } from "./LocationSheet";
 import { useBottomSheet } from "../hooks/useBottomSheet";
 import type { Selection } from "../types";
+import { isWithin } from "../geo";
 import type { PlaceDetails } from "@/types/common";
 import type { LocationWithPosts } from "@/server/location/types";
-
-/** Longitude ranges wrap at the antimeridian; latitude never does. */
-function isWithin(
-  location: LocationWithPosts,
-  bounds: google.maps.LatLngBoundsLiteral,
-) {
-  const { north, south, east, west } = bounds;
-  const inLatitude = location.latitude >= south && location.latitude <= north;
-  const inLongitude =
-    west <= east
-      ? location.longitude >= west && location.longitude <= east
-      : location.longitude >= west || location.longitude <= east;
-
-  return inLatitude && inLongitude;
-}
 
 export function MapExplorer({
   locations,
@@ -114,6 +100,7 @@ export function MapExplorer({
           onPick={(pick) => void handlePick(pick)}
           focus={focus}
           bottomInset={sheet.visibleHeight}
+          viewportHeight={viewportHeight}
           onBoundsChange={setBounds}
         />
       </div>
