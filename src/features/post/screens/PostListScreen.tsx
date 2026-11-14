@@ -22,12 +22,13 @@ export async function PostListScreen({ searchParams }: PostListScreenProps) {
   const currentPage = Math.max(1, Number(pageParam) || 1);
   const session = await auth();
 
-  const showMine = currentTab === "mine" && !!session?.user;
+  const userId = session?.user?.id;
+  const showMine = currentTab === "mine" && !!userId;
 
   const result = await postService.list({
     page: currentPage,
     pageSize: PAGE_SIZE,
-    userId: showMine ? session?.user?.id : undefined,
+    userId: showMine ? userId : undefined,
   });
 
   const createLink = (
@@ -57,7 +58,7 @@ export async function PostListScreen({ searchParams }: PostListScreenProps) {
 
       <PostTabs currentTab={currentTab} />
 
-      {currentTab === "mine" && !session?.user && (
+      {currentTab === "mine" && !userId && (
         <EmptyState icon={FileText} message="Sign in to see your posts" />
       )}
 
