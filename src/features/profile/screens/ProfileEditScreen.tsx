@@ -1,0 +1,37 @@
+import { LogIn } from "lucide-react";
+import { auth } from "@/lib/auth";
+import { SignInButton } from "@/features/auth";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { page } from "@/components/ui/tokens";
+import { EditProfileForm } from "../components/EditProfileForm";
+
+/**
+ * The session carries the current name, because sessions are stored in the
+ * database — so there is nothing to fetch here beyond who is asking.
+ */
+export async function ProfileEditScreen() {
+  const session = await auth();
+  const user = session?.user;
+
+  if (!user?.id) {
+    return (
+      <div className={`${page.container} ${page.narrow}`}>
+        <h1 className="font-serif text-3xl tracking-tight">Edit Profile</h1>
+        <div className="mt-8">
+          <EmptyState
+            icon={LogIn}
+            message="Sign in to edit your profile"
+            action={<SignInButton />}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`${page.container} ${page.narrow}`}>
+      <h1 className="mb-8 font-serif text-3xl tracking-tight">Edit Profile</h1>
+      <EditProfileForm initialName={user.name ?? ""} />
+    </div>
+  );
+}

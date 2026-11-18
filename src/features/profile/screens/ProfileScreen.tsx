@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, FileText, LogIn, PlusIcon } from "lucide-react";
+import { ChevronRight, FileText, LogIn, Pencil, PlusIcon } from "lucide-react";
 import { auth } from "@/lib/auth";
 import * as postService from "@/server/post/service";
 import { SignInButton, SignOutButton } from "@/features/auth";
@@ -12,6 +12,7 @@ import { postCount } from "@/lib/format";
 
 /** The feed already lists these, filtered and paged. This only counts them. */
 const MY_POSTS_HREF = "/posts?tab=mine";
+const EDIT_HREF = "/me/edit";
 
 export async function ProfileScreen() {
   const session = await auth();
@@ -51,7 +52,14 @@ export async function ProfileScreen() {
           </div>
         </div>
 
-        <div className="mt-6 border-t border-border pt-6">
+        <div className="mt-6 flex items-center justify-between gap-3 border-t border-border pt-6">
+          <Link
+            href={EDIT_HREF}
+            className={buttonClass({ variant: "outline", size: "sm" })}
+          >
+            <Pencil className="h-4 w-4" />
+            Edit profile
+          </Link>
           <SignOutButton />
         </div>
       </Card>
