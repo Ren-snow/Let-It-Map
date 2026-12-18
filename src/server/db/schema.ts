@@ -10,6 +10,15 @@ import {
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "@auth/core/adapters";
 
+// Every table enables row level security and defines no policy. Supabase
+// publishes the public schema through its REST API to anyone holding the
+// publishable key; with RLS on and nothing allowed, that door is shut. The
+// app is unaffected: it connects as the table owner, which RLS does not bind.
+//
+// The Auth.js tables call enableRLS() as a statement rather than in a chain.
+// It flags the table in place either way, but the chained form's return type
+// drops a method the adapter's table types insist on.
+
 // ============================================================
 // Auth.js tables (shaped for @auth/drizzle-adapter)
 // ============================================================
@@ -22,6 +31,7 @@ export const users = pgTable("user", {
   image: text("image"),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 });
+users.enableRLS();
 
 export const accounts = pgTable(
   "account",
@@ -46,6 +56,7 @@ export const accounts = pgTable(
     }),
   })
 );
+accounts.enableRLS();
 
 export const sessions = pgTable("session", {
   sessionToken: text("sessionToken").primaryKey(),
@@ -54,6 +65,7 @@ export const sessions = pgTable("session", {
     .references(() => users.id, { onDelete: "cascade" }),
   expires: timestamp("expires", { mode: "date" }).notNull(),
 });
+sessions.enableRLS();
 
 export const verificationTokens = pgTable(
   "verificationToken",
@@ -68,6 +80,7 @@ export const verificationTokens = pgTable(
     }),
   })
 );
+verificationTokens.enableRLS();
 
 // ============================================================
 // Application tables
@@ -82,7 +95,7 @@ export const locations = pgTable("location", {
   address: text("address").notNull(),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
-});
+}).enableRLS();
 
 export const posts = pgTable("post", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -96,7 +109,7 @@ export const posts = pgTable("post", {
   description: text("description").notNull(),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
-});
+}).enableRLS();
 
 // ============================================================
 // Tags
@@ -121,7 +134,7 @@ export const tags = pgTable("tag", {
   /** The axis — who or when. Never rendered, but search reads it: tags on one
    *  axis are alternatives, tags on different axes are all required. */
   category: text("category"),
-});
+}).enableRLS();
 
 export const postTags = pgTable(
   "post_tag",
@@ -139,7 +152,7 @@ export const postTags = pgTable(
     // one tag — the whole point of filtering — needs its own index.
     index("post_tag_tag_id_idx").on(postTag.tagId),
   ],
-);
+).enableRLS();
 
 export const userTags = pgTable(
   "user_tag",
@@ -153,7 +166,7 @@ export const userTags = pgTable(
   },
   // Only ever read for one person at a time, so the key's own index is enough.
   (userTag) => [primaryKey({ columns: [userTag.userId, userTag.tagId] })],
-);
+).enableRLS();
 
 // ============================================================
 // Likes and saved places
@@ -177,7 +190,7 @@ export const postLikes = pgTable(
     // The key leads with user_id; counting a post's likes needs its own index.
     index("post_like_post_id_idx").on(like.postId),
   ],
-);
+).enableRLS();
 
 /**
  * A place someone wants to go. Saved per location rather than per post: the
@@ -196,4 +209,4 @@ export const locationBookmarks = pgTable(
   },
   // Only ever read for one person at a time, so the key's own index is enough.
   (bookmark) => [primaryKey({ columns: [bookmark.userId, bookmark.locationId] })],
-);
+).enableRLS();
