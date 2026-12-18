@@ -18,9 +18,17 @@ Let It Map — a location-sharing web app built with Next.js 16 (App Router).
 - `npm run dev` — Start dev server
 - `npm run build` — Production build
 - `npm run lint` — ESLint
-- `npx drizzle-kit push` — Push schema changes to DB
+- `supabase start` / `supabase stop` — Local Supabase stack (Postgres, Storage, Studio at :54323) in Docker
+- `npm run db:push` — Push schema changes to the local DB
 - `npx drizzle-kit generate` — Generate migrations
-- `npm run db:seed` — Load development data (idempotent; leaves non-seed rows alone)
+- `npm run db:seed:tags` — Seed the tag vocabulary (needed in every environment)
+- `npm run storage:setup` — Create the storage buckets (needed in every environment)
+- `npm run db:seed` — Load development data (idempotent; leaves non-seed rows alone; refuses any database that is not local)
+- `npm run prod:db:push`, `prod:db:seed:tags`, `prod:storage:setup` — The same against production, read from `.env.prod`
+
+## Environments
+
+Development runs against the local Supabase stack; the hosted Supabase project is production only. `.env.local` points at the local stack and `.env.prod` holds the production values — Next.js never loads `.env.prod` by itself, so a production database is only ever touched by a `prod:` script. Fixture data never goes to production. Vercel holds its own copy of the production variables.
 
 ## Project Structure
 
@@ -93,6 +101,6 @@ src/
 - **The map's opening view:** `features/map/geo.ts` picks the busiest neighbourhood and frames that, rather than fitting every pin — once posts span continents, fitting them all pulls back to the whole globe, where no pin is readable and "posts in this area" means the planet. It is derived from the data, never a hardcoded city. The same file sets a zoom floor from the measured frame height, because Mercator stops at ±85° and a map shorter than its container is drawn with grey above and below it.
 - **Selecting a place on the map:** the map screen's sheet shows a `Selection` (`features/map/types.ts`) — either a location we have a row for or a `PlaceDetails` we do not. It is a union rather than a location with an empty `posts` array because a place nobody has written about has no id, and faking one would let a caller link to a row that is not there. Taps come from `components/map/MapPicks`, shared with the create flow, and a tapped place that matches an existing `placeId` opens as that location instead of as a stranger.
 - **Places API:** `hooks/usePlaceSearch` (autocomplete) and `hooks/usePlaceLookup` (place by id, address by point) are the only callers of Google Places, and both use the current API — `AutocompleteSuggestion` and `Place`, not the `AutocompleteService`/`PlacesService` pair Google closed to new projects in March 2025. They hand back our own `PlaceSuggestion`/`PlaceDetails` from `types/common`, so no component sees a Google shape. `components/map/PlaceSearchBox` is the only place search UI: the map screen and the create flow differ by a prop, not a fork.
-- **DB schema:** Defined in `src/server/db/schema.ts`. UUIDs for primary keys, snake_case column names, cascade deletes on foreign keys.
+- **DB schema:** Defined in `src/server/db/schema.ts`. UUIDs for primary keys, snake_case column names, cascade deletes on foreign keys. Every table enables row level security with no policy (`.enableRLS()`), which closes Supabase's REST API to the publishable key while the app, connecting as the table owner, is unaffected; a new table must do the same. The Auth.js tables call it as a separate statement, because the chained form's return type no longer satisfies the adapter.
 - **Types:** Domain types in `server/*/types.ts` (returned by repositories), shared types in `types/common.ts`. UI-only types stay in the component file.
 - **File naming:** PascalCase for components (`PostCard.tsx`), camelCase for utilities/actions (`queries.ts`, `actions.ts`).

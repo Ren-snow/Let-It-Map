@@ -1,7 +1,8 @@
 import { config } from "dotenv";
 import { defineConfig } from "drizzle-kit";
 
-config({ path: ".env.local" });
+// .env.local is the local stack; ENV_FILE=.env.prod points at production.
+config({ path: process.env.ENV_FILE ?? ".env.local" });
 
 export default defineConfig({
   schema: "./src/server/db/schema.ts",

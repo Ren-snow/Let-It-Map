@@ -17,7 +17,8 @@ import postgres from "postgres";
 import * as schema from "../src/server/db/schema";
 import { TAG_VOCABULARY } from "./tag-vocabulary";
 
-config({ path: ".env.local" });
+// .env.local is the local stack; ENV_FILE=.env.prod points at production.
+config({ path: process.env.ENV_FILE ?? ".env.local" });
 
 const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 if (!connectionString) {

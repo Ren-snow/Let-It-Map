@@ -10,7 +10,8 @@
 
 import { config } from "dotenv";
 
-config({ path: ".env.local" });
+// .env.local is the local stack; ENV_FILE=.env.prod points at production.
+config({ path: process.env.ENV_FILE ?? ".env.local" });
 
 const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const key = process.env.SUPABASE_SECRET_KEY;
