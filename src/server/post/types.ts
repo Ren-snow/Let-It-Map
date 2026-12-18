@@ -1,3 +1,5 @@
+import type { Tag } from "@/server/tag/types";
+
 export type PostDetail = {
   id: string;
   title: string;
@@ -17,6 +19,7 @@ export type PostDetail = {
     latitude: number;
     longitude: number;
   };
+  tags: Tag[];
 };
 
 export type PostWithDetails = {
@@ -34,4 +37,5 @@ export type PostWithDetails = {
     name: string;
     address: string;
   };
+  tags: Tag[];
 };

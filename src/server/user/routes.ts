@@ -1,0 +1,30 @@
+import { Hono } from "hono";
+import { zValidator } from "@hono/zod-validator";
+import { revalidatePath } from "next/cache";
+import { updateProfileInput } from "@/server/schema/user";
+import { authRequired, type AuthEnv } from "@/server/api/middleware/auth";
+import * as userService from "./service";
+
+/**
+ * There is no id in the path: the only account anyone may edit is their own,
+ * so the session names the row and nothing in the request can point elsewhere.
+ */
+export const user = new Hono<AuthEnv>().put(
+  "/",
+  authRequired,
+  zValidator("json", updateProfileInput, (result, c) => {
+    if (!result.success) {
+      return c.json({ error: result.error.issues[0].message }, 400);
+    }
+  }),
+  async (c) => {
+    const profile = await userService.updateProfile(
+      c.get("userId"),
+      c.req.valid("json"),
+    );
+    // A display name is printed beside every post, so there is no narrower
+    // path to revalidate than the whole tree.
+    revalidatePath("/", "layout");
+    return c.json(profile);
+  },
+);

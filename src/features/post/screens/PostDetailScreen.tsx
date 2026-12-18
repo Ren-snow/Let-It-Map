@@ -7,9 +7,11 @@ import { MapProvider } from "@/components/map/MapProvider";
 import { LocationMiniMap } from "@/components/map/LocationMiniMap";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonClass } from "@/components/ui/Button";
+import { TagList } from "@/components/ui/TagList";
 import { page, radius } from "@/components/ui/tokens";
 import { longDate } from "@/lib/format";
 import { directionsUrl } from "@/lib/maps";
+import { listHref } from "../listQuery";
 import { DeletePostButton } from "../components/DeletePostButton";
 
 export type PostDetailScreenProps = {
@@ -68,6 +70,15 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
       <p className="mt-6 whitespace-pre-wrap leading-relaxed">
         {post.description}
       </p>
+
+      {post.tags.length > 0 && (
+        <div className="mt-6">
+          <TagList
+            tags={post.tags}
+            href={(tag) => listHref({ tab: "all", tags: [tag.slug] })}
+          />
+        </div>
+      )}
 
       <section
         className={`mt-8 overflow-hidden border border-border ${radius.panel}`}

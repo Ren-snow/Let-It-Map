@@ -1,25 +1,28 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { buttonClass } from "@/components/ui/Button";
+import { buttonClass } from "./Button";
 
 const STEP = buttonClass({ variant: "outline", size: "sm" });
 /** Same box, but it goes nowhere — so it reads as unavailable, not clickable. */
-const STEP_SPENT = `${buttonClass({ variant: "outline", size: "sm" })} cursor-default text-faint hover:bg-surface`;
+const STEP_SPENT = `${STEP} cursor-default text-faint hover:bg-surface`;
 
-export default function Pagination({
+export function Pagination({
   page,
   totalPages,
-  tab,
+  basePath,
+  params,
 }: {
   page: number;
   totalPages: number;
-  tab: string;
+  basePath: string;
+  /** Anything that has to survive paging, such as the current tab. */
+  params?: Record<string, string>;
 }) {
   if (totalPages <= 1) return null;
 
   function buildHref(target: number) {
-    const params = new URLSearchParams({ tab, page: String(target) });
-    return `/posts?${params.toString()}`;
+    const query = new URLSearchParams({ ...params, page: String(target) });
+    return `${basePath}?${query.toString()}`;
   }
 
   return (

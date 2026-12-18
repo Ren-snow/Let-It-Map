@@ -1,33 +1,56 @@
 import Link from "next/link";
-import { PlusIcon, FileText } from "lucide-react";
+import { PlusIcon, FileText, SearchX } from "lucide-react";
 import { auth } from "@/lib/auth";
 import * as postService from "@/server/post/service";
+import * as tagService from "@/server/tag/service";
+import { postSince } from "@/server/schema/post";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { page } from "@/components/ui/tokens";
-import PostCard from "../components/PostCard";
-import PostTabs from "../components/PostTabs";
-import Pagination from "../components/Pagination";
-import type { TabKey } from "../components/PostTabs";
+import { Pagination } from "@/components/ui/Pagination";
+import { PostCard } from "../components/PostCard";
+import { PostFilter } from "../components/PostFilter";
+import { PostTabs, type TabKey } from "../components/PostTabs";
+import { listHref, listParams, type PostListQuery } from "../listQuery";
 
 const PAGE_SIZE = 20;
 
 export type PostListScreenProps = {
-  searchParams: Promise<{ tab?: string; page?: string }>;
+  searchParams: Promise<{
+    tab?: string;
+    page?: string;
+    /** Comma-separated tag slugs. */
+    tag?: string;
+    since?: string;
+  }>;
 };
 
 export async function PostListScreen({ searchParams }: PostListScreenProps) {
-  const { tab, page: pageParam } = await searchParams;
+  const { tab, page: pageParam, tag, since } = await searchParams;
   const currentTab: TabKey = tab === "mine" ? "mine" : "all";
   const currentPage = Math.max(1, Number(pageParam) || 1);
-  const session = await auth();
+  const [session, vocabulary] = await Promise.all([auth(), tagService.list()]);
 
-  const showMine = currentTab === "mine" && !!session?.user;
+  // Unknown slugs and dates are dropped rather than rejected: a stale or
+  // hand-edited link should still show a list, just a less narrowed one.
+  const requestedSlugs = new Set(tag?.split(",") ?? []);
+  const selectedTags = vocabulary.filter((t) => requestedSlugs.has(t.slug));
+  const query: PostListQuery = {
+    tab: currentTab,
+    tags: selectedTags.map((t) => t.slug),
+    since: postSince.safeParse(since).data,
+  };
+  const isFiltered = selectedTags.length > 0 || !!query.since;
+
+  const userId = session?.user?.id;
+  const showMine = currentTab === "mine" && !!userId;
 
   const result = await postService.list({
     page: currentPage,
     pageSize: PAGE_SIZE,
-    userId: showMine ? session?.user?.id : undefined,
+    userId: showMine ? userId : undefined,
+    tags: selectedTags,
+    since: query.since,
   });
 
   const createLink = (
@@ -55,13 +78,35 @@ export async function PostListScreen({ searchParams }: PostListScreenProps) {
         </Link>
       </div>
 
-      <PostTabs currentTab={currentTab} />
+      <div className="space-y-4">
+        <PostTabs currentTab={currentTab} />
+        <PostFilter tags={vocabulary} query={query} />
+      </div>
 
-      {currentTab === "mine" && !session?.user && (
+      {currentTab === "mine" && !userId && (
         <EmptyState icon={FileText} message="Sign in to see your posts" />
       )}
 
-      {(showMine || currentTab === "all") && result.data.length === 0 && (
+      {(showMine || currentTab === "all") &&
+        result.data.length === 0 &&
+        isFiltered && (
+          <EmptyState
+            icon={SearchX}
+            message="No posts match these filters"
+            action={
+              <Link
+                href={listHref({ tab: currentTab, tags: [] })}
+                className={buttonClass({ variant: "outline", size: "sm" })}
+              >
+                Clear filters
+              </Link>
+            }
+          />
+        )}
+
+      {(showMine || currentTab === "all") &&
+        result.data.length === 0 &&
+        !isFiltered && (
         <EmptyState
           icon={FileText}
           message={
@@ -84,7 +129,8 @@ export async function PostListScreen({ searchParams }: PostListScreenProps) {
       <Pagination
         page={result.page}
         totalPages={result.totalPages}
-        tab={currentTab}
+        basePath="/posts"
+        params={listParams(query)}
       />
     </div>
   );

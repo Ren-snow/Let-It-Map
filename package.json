@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "db:seed:tags": "tsx scripts/seed-tags.ts"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.1",

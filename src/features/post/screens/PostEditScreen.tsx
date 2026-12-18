@@ -3,6 +3,7 @@ import { LogIn } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { SignInButton } from "@/features/auth";
 import * as postService from "@/server/post/service";
+import * as tagService from "@/server/tag/service";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { page } from "@/components/ui/tokens";
 import { EditPostForm } from "../components/EditPostForm";
@@ -13,7 +14,11 @@ export type PostEditScreenProps = {
 
 export async function PostEditScreen({ params }: PostEditScreenProps) {
   const { id } = await params;
-  const [post, session] = await Promise.all([postService.get(id), auth()]);
+  const [post, session, tags] = await Promise.all([
+    postService.get(id),
+    auth(),
+    tagService.list(),
+  ]);
 
   if (!post) notFound();
 
@@ -29,8 +34,13 @@ export async function PostEditScreen({ params }: PostEditScreenProps) {
       {session?.user ? (
         <EditPostForm
           postId={post.id}
-          initialValues={{ title: post.title, description: post.description }}
+          initialValues={{
+            title: post.title,
+            description: post.description,
+            tagIds: post.tags.map((tag) => tag.id),
+          }}
           place={{ name: post.location.name, address: post.location.address }}
+          tags={tags}
         />
       ) : (
         <EmptyState
