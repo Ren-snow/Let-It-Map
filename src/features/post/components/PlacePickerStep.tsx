@@ -76,7 +76,7 @@ export function PlacePickerStep({
 
   return (
     <div className="space-y-4">
-      <PlaceSearchBox label="Find a place" placeholder="Name or address" onPick={handleSearchPick} />
+      <PlaceSearchBox label="Where did you go?" placeholder="Name or address" onPick={handleSearchPick} />
 
       {mapOrigin && (
         <>

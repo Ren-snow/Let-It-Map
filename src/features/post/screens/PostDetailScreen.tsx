@@ -28,18 +28,16 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
 
   return (
     <article className={`${page.container} ${page.narrow}`}>
-      <Link
-        href="/posts"
-        className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to posts
-      </Link>
-
-      <div className="mt-6 flex items-start justify-between gap-4">
-        <h1 className="font-serif text-3xl leading-tight tracking-tight">
-          {post.title}
-        </h1>
+      {/* The actions share the back link's row rather than the title's, which
+          leaves the title the full width however long it runs. */}
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/posts"
+          className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to posts
+        </Link>
 
         {isAuthor && (
           <div className="flex shrink-0 gap-2">
@@ -58,6 +56,10 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
           </div>
         )}
       </div>
+
+      <h1 className="mt-6 font-serif text-3xl leading-tight tracking-tight break-words">
+        {post.title}
+      </h1>
 
       <div className="mt-4 flex items-center gap-3">
         <Avatar name={post.user.name} image={post.user.image} size="md" />
