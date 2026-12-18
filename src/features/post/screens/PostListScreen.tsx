@@ -63,12 +63,7 @@ export async function PostListScreen({ searchParams }: PostListScreenProps) {
   return (
     <div className={`space-y-8 ${page.container} ${page.wide}`}>
       <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl tracking-tight">Posts</h1>
-          <p className="mt-1 text-sm text-muted">
-            Discover places shared by the community
-          </p>
-        </div>
+        <h1 className="font-serif text-3xl tracking-tight">Posts</h1>
         <Link
           href="/posts/create"
           className={buttonClass({ size: "sm", className: "shrink-0" })}
