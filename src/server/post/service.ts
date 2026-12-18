@@ -3,6 +3,7 @@ import { ForbiddenError } from "@/server/errors";
 import type { CreatePostInput, UpdatePostInput } from "@/server/schema/post";
 import type { PaginatedResult } from "@/types/common";
 import * as locationService from "@/server/location/service";
+import * as tagService from "@/server/tag/service";
 import * as postRepo from "./repository";
 import type { PostDetail, PostWithDetails } from "./types";
 
@@ -44,19 +45,40 @@ export async function get(id: string): Promise<PostDetail | null> {
   return postRepo.findById(dbClient, id);
 }
 
+/**
+ * Drops ids the vocabulary does not have. A client can only have been given an
+ * id by us, so this is about a page left open across a change to the list
+ * rather than about bad input — letting it become a foreign key error would
+ * turn something harmless into a 500.
+ */
+async function knownTagIds(requested: string[]): Promise<string[]> {
+  if (requested.length === 0) return [];
+
+  const vocabulary = await tagService.list();
+  const known = new Set(vocabulary.map((tag) => tag.id));
+
+  return requested.filter((id) => known.has(id));
+}
+
 export async function create(
   userId: string,
   input: CreatePostInput,
 ): Promise<{ id: string }> {
+  const tagIds = await knownTagIds(input.tagIds);
+
   return withTransaction(async (tx) => {
     const locationId = await locationService.findOrCreate(tx, input.location);
 
-    return postRepo.insert(tx, {
+    const post = await postRepo.insert(tx, {
       userId,
       locationId,
       title: input.title,
       description: input.description,
     });
+
+    await postRepo.replaceTags(tx, post.id, tagIds);
+
+    return post;
   });
 }
 
@@ -70,15 +92,31 @@ export async function update(
   postId: string,
   input: UpdatePostInput,
 ): Promise<{ id: string }> {
-  const updated = UUID_PATTERN.test(postId)
-    ? await postRepo.updateOwned(dbClient, { id: postId, userId, values: input })
-    : null;
-
-  if (!updated) {
+  if (!UUID_PATTERN.test(postId)) {
     throw new ForbiddenError("That post does not exist, or is not yours to edit");
   }
 
-  return updated;
+  const tagIds = await knownTagIds(input.tagIds);
+
+  // The text and the tags move together: throwing inside the transaction rolls
+  // the whole edit back, so a rejected write leaves neither half applied.
+  return withTransaction(async (tx) => {
+    const updated = await postRepo.updateOwned(tx, {
+      id: postId,
+      userId,
+      values: { title: input.title, description: input.description },
+    });
+
+    if (!updated) {
+      throw new ForbiddenError(
+        "That post does not exist, or is not yours to edit",
+      );
+    }
+
+    await postRepo.replaceTags(tx, postId, tagIds);
+
+    return updated;
+  });
 }
 
 export async function remove(

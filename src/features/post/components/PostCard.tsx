@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { radius } from "@/components/ui/tokens";
+import { TagList } from "@/components/ui/TagList";
 import { relativeTime } from "@/lib/format";
 import { PlacePill } from "./PlacePill";
 import type { PostWithDetails } from "@/server/post/types";
+
+const CARD_TAG_LIMIT = 3;
 
 export function PostCard({ post }: { post: PostWithDetails }) {
   return (
@@ -32,6 +35,13 @@ export function PostCard({ post }: { post: PostWithDetails }) {
       </p>
 
       <PlacePill name={post.location.name} address={post.location.address} />
+
+      {/* Three at most: a card that wraps onto another row stops being scannable. */}
+      {post.tags.length > 0 && (
+        <div className="mt-3">
+          <TagList tags={post.tags} max={CARD_TAG_LIMIT} />
+        </div>
+      )}
     </Link>
   );
 }

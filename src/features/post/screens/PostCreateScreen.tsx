@@ -1,5 +1,6 @@
 import { LogIn } from "lucide-react";
 import { auth } from "@/lib/auth";
+import * as tagService from "@/server/tag/service";
 import { SignInButton } from "@/features/auth";
 import { MapProvider } from "@/components/map/MapProvider";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -32,9 +33,10 @@ function readPlace(params: PlaceParams): PlaceDetails | null {
 }
 
 export async function PostCreateScreen({ searchParams }: PostCreateScreenProps) {
-  const [initialPlace, session] = await Promise.all([
+  const [initialPlace, session, tags] = await Promise.all([
     searchParams.then(readPlace),
     auth(),
+    tagService.list(),
   ]);
 
   return (
@@ -43,7 +45,7 @@ export async function PostCreateScreen({ searchParams }: PostCreateScreenProps) 
 
       {session?.user ? (
         <MapProvider>
-          <CreatePostFlow initialPlace={initialPlace} />
+          <CreatePostFlow initialPlace={initialPlace} tags={tags} />
         </MapProvider>
       ) : (
         /* The page is public; the API is what actually rejects anonymous writes. */

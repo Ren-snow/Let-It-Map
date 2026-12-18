@@ -7,8 +7,17 @@ const description = z
   .min(1)
   .max(2000, "Description must be between 1 and 2000 characters");
 
+/** Enough to say something without turning a feed card into a wall of chips. */
+export const MAX_POST_TAGS = 5;
+
+/** Tagging is optional, so an omitted list means no tags rather than an error. */
+const tagIds = z
+  .array(z.uuid())
+  .max(MAX_POST_TAGS, `Pick at most ${MAX_POST_TAGS} tags`)
+  .default([]);
+
 /** What the author writes. The place is chosen once and never edited. */
-export const updatePostInput = z.object({ title, description });
+export const updatePostInput = z.object({ title, description, tagIds });
 
 export const createPostInput = updatePostInput.extend({
   location: locationInput,

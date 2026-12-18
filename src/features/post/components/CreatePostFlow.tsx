@@ -11,6 +11,7 @@ import { PostReviewStep } from "./PostReviewStep";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import type { PlaceDetails } from "@/types/common";
+import type { Tag } from "@/server/tag/types";
 
 const LAST_STEP = 3;
 
@@ -23,8 +24,11 @@ const LAST_STEP = 3;
  */
 export function CreatePostFlow({
   initialPlace,
+  tags,
 }: {
   initialPlace: PlaceDetails | null;
+  /** The whole vocabulary, read once on the server rather than fetched here. */
+  tags: Tag[];
 }) {
   const router = useRouter();
   // "Post here" on the map arrives with the place already chosen.
@@ -32,6 +36,7 @@ export function CreatePostFlow({
   const [place, setPlace] = useState(initialPlace);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [tagIds, setTagIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -49,6 +54,7 @@ export function CreatePostFlow({
         json: {
           title: title.trim(),
           description: description.trim(),
+          tagIds,
           location: {
             placeId: place.placeId,
             name: place.name,
@@ -90,14 +96,22 @@ export function CreatePostFlow({
             place={place}
             title={title}
             description={description}
+            tags={tags}
+            selectedTagIds={tagIds}
             onTitleChange={setTitle}
             onDescriptionChange={setDescription}
+            onTagsChange={setTagIds}
           />
         )}
 
         {step === 3 && place && (
           <PostReviewStep
-            draft={{ place, title: title.trim(), description: description.trim() }}
+            draft={{
+              place,
+              title: title.trim(),
+              description: description.trim(),
+              tags: tags.filter((tag) => tagIds.includes(tag.id)),
+            }}
           />
         )}
       </div>

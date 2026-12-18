@@ -10,7 +10,11 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { TextField, labelClass } from "@/components/ui/TextField";
 import { TextArea } from "@/components/ui/TextArea";
+import { TagPicker } from "@/components/ui/TagPicker";
+import { TagList } from "@/components/ui/TagList";
+import { MAX_POST_TAGS } from "@/server/schema/post";
 import { PlacePill } from "./PlacePill";
+import type { Tag } from "@/server/tag/types";
 
 const DESCRIPTION_LIMIT = 2000;
 
@@ -22,14 +26,17 @@ export function EditPostForm({
   postId,
   initialValues,
   place,
+  tags,
 }: {
   postId: string;
-  initialValues: { title: string; description: string };
+  initialValues: { title: string; description: string; tagIds: string[] };
   place: { name: string; address: string };
+  tags: Tag[];
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(initialValues.title);
   const [description, setDescription] = useState(initialValues.description);
+  const [tagIds, setTagIds] = useState(initialValues.tagIds);
   const [isConfirming, setIsConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -42,7 +49,7 @@ export function EditPostForm({
       // The place is fixed, so only what the author wrote is sent.
       const response = await api.api.posts[":id"].$put({
         param: { id: postId },
-        json: { title: title.trim(), description: description.trim() },
+        json: { title: title.trim(), description: description.trim(), tagIds },
       });
 
       if (!response.ok) {
@@ -93,6 +100,13 @@ export function EditPostForm({
               placeholder="Share your experience at this place..."
             />
 
+            <TagPicker
+              tags={tags}
+              selected={tagIds}
+              onChange={setTagIds}
+              max={MAX_POST_TAGS}
+            />
+
             <div>
               <span className={labelClass}>Location</span>
               <PlacePill name={place.name} address={place.address} />
@@ -137,6 +151,14 @@ export function EditPostForm({
                 {description}
               </dd>
             </div>
+            {tagIds.length > 0 && (
+              <div>
+                <dt className="font-medium text-foreground">Tags</dt>
+                <dd className="mt-1.5">
+                  <TagList tags={tags.filter((tag) => tagIds.includes(tag.id))} />
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="font-medium text-foreground">Location</dt>
               <dd className="mt-0.5 text-muted">{place.name}</dd>

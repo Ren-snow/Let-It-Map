@@ -6,11 +6,12 @@ import {
   uuid,
   numeric,
   primaryKey,
+  index,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "@auth/core/adapters";
 
 // ============================================================
-// Auth.js テーブル（@auth/drizzle-adapter 互換）
+// Auth.js tables (shaped for @auth/drizzle-adapter)
 // ============================================================
 
 export const users = pgTable("user", {
@@ -69,7 +70,7 @@ export const verificationTokens = pgTable(
 );
 
 // ============================================================
-// アプリ固有テーブル
+// Application tables
 // ============================================================
 
 export const locations = pgTable("location", {
@@ -96,3 +97,60 @@ export const posts = pgTable("post", {
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
 });
+
+// ============================================================
+// Tags
+// ============================================================
+
+/**
+ * A fixed vocabulary, seeded rather than created by users. Free text would
+ * split the same idea across "John", "john" and "John Lennon" within a month,
+ * which makes filtering useless.
+ *
+ * The same rows tag a post and describe a person's interests, and that shared
+ * vocabulary is what lets one be matched against the other.
+ */
+export const tags = pgTable("tag", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Appears in links such as /posts?tag=john, so it is the stable key. */
+  slug: text("slug").unique().notNull(),
+  name: text("name").notNull(),
+  /** Chip order. Related tags end up adjacent, which groups them visually
+   *  without the UI needing headings. */
+  sortOrder: integer("sort_order").notNull(),
+  /** A grouping hint nothing renders yet. Carrying an unused column costs a
+   *  column; adding one later costs a migration and a re-seed of every row. */
+  category: text("category"),
+});
+
+export const postTags = pgTable(
+  "post_tag",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (postTag) => [
+    primaryKey({ columns: [postTag.postId, postTag.tagId] }),
+    // The primary key indexes post_id first, so finding every post carrying
+    // one tag — the whole point of filtering — needs its own index.
+    index("post_tag_tag_id_idx").on(postTag.tagId),
+  ],
+);
+
+export const userTags = pgTable(
+  "user_tag",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  // Only ever read for one person at a time, so the key's own index is enough.
+  (userTag) => [primaryKey({ columns: [userTag.userId, userTag.tagId] })],
+);

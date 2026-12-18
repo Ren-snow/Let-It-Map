@@ -1,6 +1,13 @@
-import { and, count, desc, eq } from "drizzle-orm";
-import { locations, posts, users } from "@/server/db/schema";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import {
+  locations,
+  postTags,
+  posts,
+  tags as tagTable,
+  users,
+} from "@/server/db/schema";
 import type { DbClient } from "@/server/transaction";
+import type { Tag } from "@/server/tag/types";
 import type { PostDetail, PostWithDetails } from "./types";
 
 const listColumns = {
@@ -29,7 +36,7 @@ type ListRow = {
   locationAddress: string;
 };
 
-function toPostWithDetails(row: ListRow): PostWithDetails {
+function toPostWithDetails(row: ListRow, tags: Tag[]): PostWithDetails {
   return {
     id: row.id,
     title: row.title,
@@ -38,7 +45,44 @@ function toPostWithDetails(row: ListRow): PostWithDetails {
     updatedAt: row.updatedAt,
     user: { id: row.userId, name: row.userName, image: row.userImage },
     location: { name: row.locationName, address: row.locationAddress },
+    tags,
   };
+}
+
+/**
+ * Tags for several posts in one query, grouped by post.
+ *
+ * Joining them into the list query instead would repeat each post once per tag
+ * and make LIMIT count tag rows rather than posts, quietly shortening the page.
+ */
+async function findTagsByPost(
+  dbc: DbClient,
+  postIds: string[],
+): Promise<Map<string, Tag[]>> {
+  const byPost = new Map<string, Tag[]>();
+  if (postIds.length === 0) return byPost;
+
+  const rows = await dbc
+    .select({
+      postId: postTags.postId,
+      id: tagTable.id,
+      slug: tagTable.slug,
+      name: tagTable.name,
+    })
+    .from(postTags)
+    .innerJoin(tagTable, eq(postTags.tagId, tagTable.id))
+    .where(inArray(postTags.postId, postIds))
+    // Seeded order, so chips read the same way everywhere.
+    .orderBy(asc(tagTable.sortOrder));
+
+  for (const row of rows) {
+    const list = byPost.get(row.postId);
+    const tag = { id: row.id, slug: row.slug, name: row.name };
+    if (list) list.push(tag);
+    else byPost.set(row.postId, [tag]);
+  }
+
+  return byPost;
 }
 
 export async function findMany(
@@ -55,7 +99,9 @@ export async function findMany(
     .limit(params.limit)
     .offset(params.offset);
 
-  return rows.map(toPostWithDetails);
+  const tagsByPost = await findTagsByPost(dbc, rows.map((row) => row.id));
+
+  return rows.map((row) => toPostWithDetails(row, tagsByPost.get(row.id) ?? []));
 }
 
 export async function countAll(
@@ -90,8 +136,10 @@ export async function findById(
 
   if (!row) return null;
 
+  const tagsByPost = await findTagsByPost(dbc, [row.id]);
+
   return {
-    ...toPostWithDetails(row),
+    ...toPostWithDetails(row, tagsByPost.get(row.id) ?? []),
     location: {
       id: row.locationId,
       placeId: row.placeId,
@@ -152,4 +200,23 @@ export async function deleteOwned(
     .returning({ id: posts.id });
 
   return row ?? null;
+}
+
+/**
+ * Sets a post's tags to exactly this list. Replacing rather than diffing keeps
+ * the caller from having to know what was there before; the whole thing runs
+ * inside the post's own transaction, so a reader never sees the empty moment.
+ */
+export async function replaceTags(
+  dbc: DbClient,
+  postId: string,
+  tagIds: string[],
+): Promise<void> {
+  await dbc.delete(postTags).where(eq(postTags.postId, postId));
+  if (tagIds.length === 0) return;
+
+  await dbc
+    .insert(postTags)
+    .values(tagIds.map((tagId) => ({ postId, tagId })))
+    .onConflictDoNothing();
 }
