@@ -23,5 +23,13 @@ export const createPostInput = updatePostInput.extend({
   location: locationInput,
 });
 
+/**
+ * How far back the post list can reach. Presets rather than a date range: the
+ * question is "what is new", and which period a post is about is what the
+ * era tags are for.
+ */
+export const postSince = z.enum(["week", "month", "year"]);
+
+export type PostSince = z.infer<typeof postSince>;
 export type UpdatePostInput = z.infer<typeof updatePostInput>;
 export type CreatePostInput = z.infer<typeof createPostInput>;

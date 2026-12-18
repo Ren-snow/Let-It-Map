@@ -118,8 +118,8 @@ export const tags = pgTable("tag", {
   /** Chip order. Related tags end up adjacent, which groups them visually
    *  without the UI needing headings. */
   sortOrder: integer("sort_order").notNull(),
-  /** A grouping hint nothing renders yet. Carrying an unused column costs a
-   *  column; adding one later costs a migration and a re-seed of every row. */
+  /** The axis — who or when. Never rendered, but search reads it: tags on one
+   *  axis are alternatives, tags on different axes are all required. */
   category: text("category"),
 });
 

@@ -14,9 +14,10 @@
  * where the music starts, Pre-Beatles covers the Quarrymen, and Early and Later
  * Years split the band at the point it stopped touring.
  *
- * `category` is carried for grouping nothing renders yet. `sortOrder` does the
- * visible work: related tags sit together, so the chips wrap into blocks
- * without the UI needing headings.
+ * `category` is the axis, and it decides how search combines tags: picks on
+ * one axis are alternatives, picks on different axes are all required. Nothing
+ * renders it. `sortOrder` does the visible work: related tags sit together, so
+ * the chips wrap into blocks without the UI needing headings.
  */
 export type TagSeed = {
   slug: string;

@@ -11,6 +11,7 @@ import { TagList } from "@/components/ui/TagList";
 import { page, radius } from "@/components/ui/tokens";
 import { longDate } from "@/lib/format";
 import { directionsUrl } from "@/lib/maps";
+import { listHref } from "../listQuery";
 import { DeletePostButton } from "../components/DeletePostButton";
 
 export type PostDetailScreenProps = {
@@ -72,7 +73,10 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
 
       {post.tags.length > 0 && (
         <div className="mt-6">
-          <TagList tags={post.tags} />
+          <TagList
+            tags={post.tags}
+            href={(tag) => listHref({ tab: "all", tags: [tag.slug] })}
+          />
         </div>
       )}
 

@@ -1,9 +1,14 @@
 import { dbClient, withTransaction } from "@/server/transaction";
 import { ForbiddenError } from "@/server/errors";
-import type { CreatePostInput, UpdatePostInput } from "@/server/schema/post";
+import type {
+  CreatePostInput,
+  PostSince,
+  UpdatePostInput,
+} from "@/server/schema/post";
 import type { PaginatedResult } from "@/types/common";
 import * as locationService from "@/server/location/service";
 import * as tagService from "@/server/tag/service";
+import type { Tag } from "@/server/tag/types";
 import * as postRepo from "./repository";
 import type { PostDetail, PostWithDetails } from "./types";
 
@@ -13,22 +18,59 @@ const DEFAULT_PAGE_SIZE = 20;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * Tags on one axis are alternatives, tags on different axes are all required:
+ * John and Paul means either of them, John and Early Years means both. Either
+ * rule alone fails one of those — all-OR grows the list as you narrow it, and
+ * all-AND empties it the moment you pick two people.
+ */
+function groupByAxis(tags: Tag[]): string[][] {
+  const groups = new Map<string | null, string[]>();
+
+  for (const tag of tags) {
+    const group = groups.get(tag.category);
+    if (group) group.push(tag.id);
+    else groups.set(tag.category, [tag.id]);
+  }
+
+  return [...groups.values()];
+}
+
+function sinceDate(since: PostSince): Date {
+  const date = new Date();
+  if (since === "week") date.setDate(date.getDate() - 7);
+  else if (since === "month") date.setMonth(date.getMonth() - 1);
+  else date.setFullYear(date.getFullYear() - 1);
+  return date;
+}
+
 export async function list({
   page = 1,
   pageSize = DEFAULT_PAGE_SIZE,
   userId,
+  tags = [],
+  since,
 }: {
   page?: number;
   pageSize?: number;
   userId?: string;
+  /** Rows from the vocabulary, so their axes are already known. */
+  tags?: Tag[];
+  since?: PostSince;
 }): Promise<PaginatedResult<PostWithDetails>> {
+  const filter = {
+    userId,
+    since: since ? sinceDate(since) : undefined,
+    tagGroups: groupByAxis(tags),
+  };
+
   const [data, total] = await Promise.all([
     postRepo.findMany(dbClient, {
+      ...filter,
       limit: pageSize,
       offset: (page - 1) * pageSize,
-      userId,
     }),
-    postRepo.countAll(dbClient, { userId }),
+    postRepo.countAll(dbClient, filter),
   ]);
 
   return { data, total, page, totalPages: Math.ceil(total / pageSize) };

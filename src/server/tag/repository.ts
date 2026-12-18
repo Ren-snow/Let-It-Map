@@ -3,7 +3,12 @@ import { tags } from "@/server/db/schema";
 import type { DbClient } from "@/server/transaction";
 import type { Tag } from "./types";
 
-const tagColumns = { id: tags.id, slug: tags.slug, name: tags.name };
+const tagColumns = {
+  id: tags.id,
+  slug: tags.slug,
+  name: tags.name,
+  category: tags.category,
+};
 
 /** Seeded order, so related tags stay adjacent wherever chips are rendered. */
 export async function findAll(dbc: DbClient): Promise<Tag[]> {

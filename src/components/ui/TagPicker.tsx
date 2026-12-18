@@ -12,19 +12,26 @@ import type { Tag } from "@/server/tag/types";
  *
  * At the cap the unpicked chips go flat rather than silently ignoring a tap,
  * and the counter appears with the first pick so the limit is never a surprise.
+ * Without `max` there is no cap and no counter, as when filtering by tags.
  */
 export function TagPicker({
   tags,
   selected,
   onChange,
   max,
+  label = (
+    <>
+      Tags <span className="font-normal text-faint">(optional)</span>
+    </>
+  ),
 }: {
   tags: Tag[];
   selected: string[];
   onChange: (tagIds: string[]) => void;
-  max: number;
+  max?: number;
+  label?: React.ReactNode;
 }) {
-  const isFull = selected.length >= max;
+  const isFull = max !== undefined && selected.length >= max;
 
   function toggle(tagId: string) {
     onChange(
@@ -38,10 +45,8 @@ export function TagPicker({
     <div>
       {/* A flex row rather than TextField's labelClass, which is a block. */}
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <span className="text-sm font-medium text-foreground">
-          Tags <span className="font-normal text-faint">(optional)</span>
-        </span>
-        {selected.length > 0 && (
+        <span className="text-sm font-medium text-foreground">{label}</span>
+        {max !== undefined && selected.length > 0 && (
           <span className="text-xs text-faint">
             {selected.length} / {max}
           </span>

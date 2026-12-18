@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, inArray, sql } from "drizzle-orm";
 import {
   locations,
   postTags,
@@ -68,6 +68,7 @@ async function findTagsByPost(
       id: tagTable.id,
       slug: tagTable.slug,
       name: tagTable.name,
+      category: tagTable.category,
     })
     .from(postTags)
     .innerJoin(tagTable, eq(postTags.tagId, tagTable.id))
@@ -76,25 +77,58 @@ async function findTagsByPost(
     .orderBy(asc(tagTable.sortOrder));
 
   for (const row of rows) {
-    const list = byPost.get(row.postId);
-    const tag = { id: row.id, slug: row.slug, name: row.name };
+    const { postId, ...tag } = row;
+    const list = byPost.get(postId);
     if (list) list.push(tag);
-    else byPost.set(row.postId, [tag]);
+    else byPost.set(postId, [tag]);
   }
 
   return byPost;
 }
 
+/** What the post list can be narrowed by. Every field is optional and they combine. */
+export type PostListFilter = {
+  userId?: string;
+  /** Posted at or after this moment. */
+  since?: Date;
+  /** Each group is a set of alternatives; a post must match every group. */
+  tagGroups?: string[][];
+};
+
+/**
+ * One WHERE for both the page and its count, so the two can never disagree
+ * about which posts are in the list.
+ *
+ * Tags are tested with EXISTS rather than a join for the same reason the tags
+ * themselves come back in a second query: a join repeats the post per tag.
+ */
+function listWhere(dbc: DbClient, filter: PostListFilter) {
+  return and(
+    filter.userId ? eq(posts.userId, filter.userId) : undefined,
+    filter.since ? gte(posts.createdAt, filter.since) : undefined,
+    ...(filter.tagGroups ?? []).map((tagIds) =>
+      exists(
+        dbc
+          .select({ one: sql`1` })
+          .from(postTags)
+          .where(
+            and(eq(postTags.postId, posts.id), inArray(postTags.tagId, tagIds)),
+          ),
+      ),
+    ),
+  );
+}
+
 export async function findMany(
   dbc: DbClient,
-  params: { limit: number; offset: number; userId?: string },
+  params: PostListFilter & { limit: number; offset: number },
 ): Promise<PostWithDetails[]> {
   const rows = await dbc
     .select(listColumns)
     .from(posts)
     .innerJoin(users, eq(posts.userId, users.id))
     .innerJoin(locations, eq(posts.locationId, locations.id))
-    .where(params.userId ? eq(posts.userId, params.userId) : undefined)
+    .where(listWhere(dbc, params))
     .orderBy(desc(posts.createdAt))
     .limit(params.limit)
     .offset(params.offset);
@@ -106,12 +140,12 @@ export async function findMany(
 
 export async function countAll(
   dbc: DbClient,
-  params: { userId?: string },
+  filter: PostListFilter,
 ): Promise<number> {
   const [row] = await dbc
     .select({ total: count() })
     .from(posts)
-    .where(params.userId ? eq(posts.userId, params.userId) : undefined);
+    .where(listWhere(dbc, filter));
 
   return row.total;
 }
