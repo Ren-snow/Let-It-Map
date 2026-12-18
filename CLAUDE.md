@@ -28,7 +28,7 @@ Let It Map — a location-sharing web app built with Next.js 16 (App Router).
 
 ## Environments
 
-Development runs against the local Supabase stack; the hosted Supabase project is production only. `.env.local` points at the local stack and `.env.prod` holds the production values — Next.js never loads `.env.prod` by itself, so a production database is only ever touched by a `prod:` script. Fixture data never goes to production. Vercel holds its own copy of the production variables.
+Development runs against the local Supabase stack; the hosted Supabase project is production only. `.env.local` points at the local stack and `.env.prod` holds the production values — Next.js never loads `.env.prod` by itself, so a production database is only ever touched by a `prod:` script. Fixture data never goes to production. Vercel holds its own copy of the production variables. Functions run in Singapore (`sin1`, set in `vercel.json`) beside the database in ap-southeast-1: a page makes several queries, and each one crossing an ocean would add up to over a second.
 
 ## Project Structure
 
