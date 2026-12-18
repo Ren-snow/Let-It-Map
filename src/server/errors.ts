@@ -14,3 +14,6 @@ export class NotFoundError extends DomainError {}
 
 /** The thing exists but this user may not touch it. */
 export class ForbiddenError extends DomainError {}
+
+/** The request was well formed but its content cannot be accepted. */
+export class InvalidInputError extends DomainError {}

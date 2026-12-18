@@ -12,7 +12,7 @@ const profileColumns = {
 /** No match means the row is gone; the caller decides what that means. */
 export async function updateById(
   dbc: DbClient,
-  params: { id: string; values: { name: string } },
+  params: { id: string; values: { name?: string; image?: string | null } },
 ): Promise<UserProfile | null> {
   const [row] = await dbc
     .update(users)
@@ -21,4 +21,17 @@ export async function updateById(
     .returning(profileColumns);
 
   return row ?? null;
+}
+
+export async function findImage(
+  dbc: DbClient,
+  id: string,
+): Promise<string | null> {
+  const [row] = await dbc
+    .select({ image: users.image })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+
+  return row?.image ?? null;
 }

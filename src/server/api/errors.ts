@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import { ForbiddenError, NotFoundError } from "@/server/errors";
+import { ForbiddenError, InvalidInputError, NotFoundError } from "@/server/errors";
 
 /**
  * The single place that maps domain errors onto HTTP. Services throw plain
@@ -8,6 +8,9 @@ import { ForbiddenError, NotFoundError } from "@/server/errors";
 export function toResponse(error: Error, c: Context) {
   if (error instanceof NotFoundError) {
     return c.json({ error: error.message }, 404);
+  }
+  if (error instanceof InvalidInputError) {
+    return c.json({ error: error.message }, 400);
   }
   if (error instanceof ForbiddenError) {
     return c.json({ error: error.message }, 403);
