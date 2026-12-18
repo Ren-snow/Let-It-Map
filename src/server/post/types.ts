@@ -20,6 +20,9 @@ export type PostDetail = {
     longitude: number;
   };
   tags: Tag[];
+  likeCount: number;
+  /** Whether the person looking has liked it. False for anyone signed out. */
+  isLiked: boolean;
 };
 
 export type PostWithDetails = {
@@ -38,4 +41,7 @@ export type PostWithDetails = {
     address: string;
   };
   tags: Tag[];
+  likeCount: number;
+  /** Whether the person looking has liked it. False for anyone signed out. */
+  isLiked: boolean;
 };

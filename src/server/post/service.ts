@@ -48,18 +48,26 @@ export async function list({
   page = 1,
   pageSize = DEFAULT_PAGE_SIZE,
   userId,
+  likedBy,
+  viewerId,
   tags = [],
   since,
 }: {
   page?: number;
   pageSize?: number;
+  /** Only this author's posts. */
   userId?: string;
+  /** Only posts this person has liked. */
+  likedBy?: string;
+  /** Who is looking, so each post can say whether they have liked it. */
+  viewerId?: string;
   /** Rows from the vocabulary, so their axes are already known. */
   tags?: Tag[];
   since?: PostSince;
 }): Promise<PaginatedResult<PostWithDetails>> {
   const filter = {
     userId,
+    likedBy,
     since: since ? sinceDate(since) : undefined,
     tagGroups: groupByAxis(tags),
   };
@@ -67,6 +75,7 @@ export async function list({
   const [data, total] = await Promise.all([
     postRepo.findMany(dbClient, {
       ...filter,
+      viewerId,
       limit: pageSize,
       offset: (page - 1) * pageSize,
     }),
@@ -82,9 +91,12 @@ export async function countByAuthor(userId: string): Promise<number> {
 }
 
 /** Absence is a normal outcome for a read, so this returns null rather than throwing. */
-export async function get(id: string): Promise<PostDetail | null> {
+export async function get(
+  id: string,
+  viewerId?: string,
+): Promise<PostDetail | null> {
   if (!UUID_PATTERN.test(id)) return null;
-  return postRepo.findById(dbClient, id);
+  return postRepo.findById(dbClient, id, viewerId);
 }
 
 /**

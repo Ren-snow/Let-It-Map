@@ -1,8 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, MapPinOff, Navigation, PenLine } from "lucide-react";
+import {
+  Bookmark,
+  ChevronRight,
+  MapPinOff,
+  Navigation,
+  PenLine,
+} from "lucide-react";
 import { AuthGatedLink } from "@/features/auth";
+import { BookmarkButton } from "@/features/bookmark";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { radius } from "@/components/ui/tokens";
@@ -30,6 +37,9 @@ const ROW = `block w-full border border-border bg-background p-4 text-left trans
 export function LocationSheet({
   selection,
   isAuthenticated,
+  savedIds,
+  onSavedChange,
+  savedOnly,
   areaLocations,
   areaPostCount,
   onSelectLocation,
@@ -41,6 +51,10 @@ export function LocationSheet({
 }: {
   selection: Selection | null;
   isAuthenticated: boolean;
+  savedIds: Set<string>;
+  onSavedChange: (locationId: string, saved: boolean) => void;
+  /** The map is showing saved places only, so an empty area says so. */
+  savedOnly: boolean;
   areaLocations: LocationWithPosts[];
   areaPostCount: number;
   onSelectLocation: (location: LocationWithPosts) => void;
@@ -100,16 +114,27 @@ export function LocationSheet({
                 href={directionsUrl(place.lat, place.lng)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={buttonClass({
-                  variant: "outline",
-                  size: "sm",
-                  className: "flex-1",
-                })}
+                aria-label="Directions"
+                className={buttonClass({ variant: "outline", size: "sm" })}
               >
                 <Navigation className="h-4 w-4" />
-                Directions
               </a>
             </div>
+
+            {/* Only a place with a row can be saved; one nobody has posted
+                about has no id to save yet. Keyed so a new place starts from
+                its own saved state rather than the last one's. */}
+            {selection?.kind === "saved" && (
+              <BookmarkButton
+                key={selection.location.id}
+                locationId={selection.location.id}
+                initialSaved={savedIds.has(selection.location.id)}
+                isAuthenticated={isAuthenticated}
+                signInReturnTo={`/?place=${selection.location.id}`}
+                onChange={(saved) => onSavedChange(selection.location.id, saved)}
+                className="mt-2 w-full"
+              />
+            )}
 
             {/* Street View — only worth rendering once the sheet is open enough */}
             {snap !== "peek" && (
@@ -171,6 +196,13 @@ export function LocationSheet({
               </li>
             ))}
           </ul>
+        ) : savedOnly ? (
+          <EmptyState
+            surface="plain"
+            icon={Bookmark}
+            message="No saved places in view"
+            hint="Save a place with “Want to go”, or zoom out"
+          />
         ) : (
           <EmptyState
             surface="plain"

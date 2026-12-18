@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, exists, gte, inArray, sql } from "drizzle-orm";
 import {
   locations,
+  postLikes,
   postTags,
   posts,
   tags as tagTable,
@@ -36,7 +37,15 @@ type ListRow = {
   locationAddress: string;
 };
 
-function toPostWithDetails(row: ListRow, tags: Tag[]): PostWithDetails {
+type Likes = { likeCount: number; isLiked: boolean };
+
+const NO_LIKES: Likes = { likeCount: 0, isLiked: false };
+
+function toPostWithDetails(
+  row: ListRow,
+  tags: Tag[],
+  likes: Likes,
+): PostWithDetails {
   return {
     id: row.id,
     title: row.title,
@@ -46,6 +55,7 @@ function toPostWithDetails(row: ListRow, tags: Tag[]): PostWithDetails {
     user: { id: row.userId, name: row.userName, image: row.userImage },
     location: { name: row.locationName, address: row.locationAddress },
     tags,
+    ...likes,
   };
 }
 
@@ -86,9 +96,40 @@ async function findTagsByPost(
   return byPost;
 }
 
+/**
+ * Like counts, and whether the viewer is among them, for several posts in one
+ * grouped query. A second query for the same reason the tags are one.
+ */
+async function findLikesByPost(
+  dbc: DbClient,
+  postIds: string[],
+  viewerId: string | undefined,
+): Promise<Map<string, Likes>> {
+  const byPost = new Map<string, Likes>();
+  if (postIds.length === 0) return byPost;
+
+  const rows = await dbc
+    .select({
+      postId: postLikes.postId,
+      likeCount: count(),
+      isLiked: viewerId
+        ? sql<boolean>`bool_or(${postLikes.userId} = ${viewerId})`
+        : sql<boolean>`false`,
+    })
+    .from(postLikes)
+    .where(inArray(postLikes.postId, postIds))
+    .groupBy(postLikes.postId);
+
+  for (const { postId, ...likes } of rows) byPost.set(postId, likes);
+
+  return byPost;
+}
+
 /** What the post list can be narrowed by. Every field is optional and they combine. */
 export type PostListFilter = {
   userId?: string;
+  /** Only posts this person has liked, most recently liked first. */
+  likedBy?: string;
   /** Posted at or after this moment. */
   since?: Date;
   /** Each group is a set of alternatives; a post must match every group. */
@@ -105,6 +146,19 @@ export type PostListFilter = {
 function listWhere(dbc: DbClient, filter: PostListFilter) {
   return and(
     filter.userId ? eq(posts.userId, filter.userId) : undefined,
+    filter.likedBy
+      ? exists(
+          dbc
+            .select({ one: sql`1` })
+            .from(postLikes)
+            .where(
+              and(
+                eq(postLikes.postId, posts.id),
+                eq(postLikes.userId, filter.likedBy),
+              ),
+            ),
+        )
+      : undefined,
     filter.since ? gte(posts.createdAt, filter.since) : undefined,
     ...(filter.tagGroups ?? []).map((tagIds) =>
       exists(
@@ -121,21 +175,44 @@ function listWhere(dbc: DbClient, filter: PostListFilter) {
 
 export async function findMany(
   dbc: DbClient,
-  params: PostListFilter & { limit: number; offset: number },
+  params: PostListFilter & {
+    limit: number;
+    offset: number;
+    /** Who is looking, for isLiked. Not a filter. */
+    viewerId?: string;
+  },
 ): Promise<PostWithDetails[]> {
+  // The liked list reads in the order things were liked, which is the order
+  // someone remembers them in; every other list reads newest post first.
+  const order = params.likedBy
+    ? desc(
+        sql`(select ${postLikes.createdAt} from ${postLikes} where ${postLikes.postId} = ${posts.id} and ${postLikes.userId} = ${params.likedBy})`,
+      )
+    : desc(posts.createdAt);
+
   const rows = await dbc
     .select(listColumns)
     .from(posts)
     .innerJoin(users, eq(posts.userId, users.id))
     .innerJoin(locations, eq(posts.locationId, locations.id))
     .where(listWhere(dbc, params))
-    .orderBy(desc(posts.createdAt))
+    .orderBy(order, desc(posts.id))
     .limit(params.limit)
     .offset(params.offset);
 
-  const tagsByPost = await findTagsByPost(dbc, rows.map((row) => row.id));
+  const ids = rows.map((row) => row.id);
+  const [tagsByPost, likesByPost] = await Promise.all([
+    findTagsByPost(dbc, ids),
+    findLikesByPost(dbc, ids, params.viewerId),
+  ]);
 
-  return rows.map((row) => toPostWithDetails(row, tagsByPost.get(row.id) ?? []));
+  return rows.map((row) =>
+    toPostWithDetails(
+      row,
+      tagsByPost.get(row.id) ?? [],
+      likesByPost.get(row.id) ?? NO_LIKES,
+    ),
+  );
 }
 
 export async function countAll(
@@ -153,6 +230,7 @@ export async function countAll(
 export async function findById(
   dbc: DbClient,
   id: string,
+  viewerId?: string,
 ): Promise<PostDetail | null> {
   const [row] = await dbc
     .select({
@@ -170,10 +248,17 @@ export async function findById(
 
   if (!row) return null;
 
-  const tagsByPost = await findTagsByPost(dbc, [row.id]);
+  const [tagsByPost, likesByPost] = await Promise.all([
+    findTagsByPost(dbc, [row.id]),
+    findLikesByPost(dbc, [row.id], viewerId),
+  ]);
 
   return {
-    ...toPostWithDetails(row, tagsByPost.get(row.id) ?? []),
+    ...toPostWithDetails(
+      row,
+      tagsByPost.get(row.id) ?? [],
+      likesByPost.get(row.id) ?? NO_LIKES,
+    ),
     location: {
       id: row.locationId,
       placeId: row.placeId,

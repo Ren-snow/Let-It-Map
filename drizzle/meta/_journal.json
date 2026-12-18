@@ -15,6 +15,13 @@
       "when": 1794990949462,
       "tag": "0001_petite_cammi",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797566190090,
+      "tag": "0002_wide_wallflower",
+      "breakpoints": true
     }
   ]
 }

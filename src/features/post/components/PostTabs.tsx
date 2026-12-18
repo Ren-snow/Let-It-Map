@@ -3,9 +3,11 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { radius } from "@/components/ui/tokens";
 
+/** Short labels: three of these share a phone's width. */
 const TABS = [
-  { key: "all", label: "Everyone's Posts" },
-  { key: "mine", label: "Your Posts" },
+  { key: "all", label: "Everyone" },
+  { key: "mine", label: "Yours" },
+  { key: "liked", label: "Liked" },
 ] as const;
 
 export type TabKey = (typeof TABS)[number]["key"];
