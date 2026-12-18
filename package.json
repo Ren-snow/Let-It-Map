@@ -7,9 +7,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "db:push": "drizzle-kit push",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:tags": "tsx scripts/seed-tags.ts",
-    "storage:setup": "tsx scripts/setup-storage.ts"
+    "storage:setup": "tsx scripts/setup-storage.ts",
+    "prod:db:push": "ENV_FILE=.env.prod drizzle-kit push",
+    "prod:db:seed:tags": "ENV_FILE=.env.prod tsx scripts/seed-tags.ts",
+    "prod:storage:setup": "ENV_FILE=.env.prod tsx scripts/setup-storage.ts"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.1",

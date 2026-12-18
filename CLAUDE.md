@@ -18,9 +18,17 @@ Let It Map — a location-sharing web app built with Next.js 16 (App Router).
 - `npm run dev` — Start dev server
 - `npm run build` — Production build
 - `npm run lint` — ESLint
-- `npx drizzle-kit push` — Push schema changes to DB
+- `supabase start` / `supabase stop` — Local Supabase stack (Postgres, Storage, Studio at :54323) in Docker
+- `npm run db:push` — Push schema changes to the local DB
 - `npx drizzle-kit generate` — Generate migrations
-- `npm run db:seed` — Load development data (idempotent; leaves non-seed rows alone)
+- `npm run db:seed:tags` — Seed the tag vocabulary (needed in every environment)
+- `npm run storage:setup` — Create the storage buckets (needed in every environment)
+- `npm run db:seed` — Load development data (idempotent; leaves non-seed rows alone; refuses any database that is not local)
+- `npm run prod:db:push`, `prod:db:seed:tags`, `prod:storage:setup` — The same against production, read from `.env.prod`
+
+## Environments
+
+Development runs against the local Supabase stack; the hosted Supabase project is production only. `.env.local` points at the local stack and `.env.prod` holds the production values — Next.js never loads `.env.prod` by itself, so a production database is only ever touched by a `prod:` script. Fixture data never goes to production. Vercel holds its own copy of the production variables.
 
 ## Project Structure
 

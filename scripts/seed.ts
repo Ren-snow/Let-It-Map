@@ -1,5 +1,5 @@
 /**
- * Seeds development data. Safe to run repeatedly: it removes the rows it
+ * Seeds development data into the local stack, and nowhere else. Safe to run repeatedly: it removes the rows it
  * created last time (users on the seed domain, and the seeded locations) and
  * leaves anything you made through the app alone.
  *
@@ -23,7 +23,8 @@ import {
   type SeedPlace,
 } from "./seed-data";
 
-config({ path: ".env.local" });
+// .env.local is the local stack; ENV_FILE=.env.prod points at production.
+config({ path: process.env.ENV_FILE ?? ".env.local" });
 
 const SEED_EMAIL_DOMAIN = "@seed.local";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,6 +32,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 if (!connectionString) {
   throw new Error("DIRECT_URL or DATABASE_URL must be set in .env.local");
+}
+
+// Fixture users and posts belong in the local stack only. Production shares
+// nothing with development any more, and seeding it would publish test data.
+const host = new URL(connectionString).hostname;
+if (host !== "127.0.0.1" && host !== "localhost") {
+  throw new Error(`Refusing to seed ${host}: development data is for the local database only`);
 }
 
 const client = postgres(connectionString, { prepare: false, max: 1 });
