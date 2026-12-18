@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { PlusIcon, FileText, SearchX } from "lucide-react";
+import { PlusIcon, FileText, Heart, SearchX } from "lucide-react";
 import { auth } from "@/lib/auth";
 import * as postService from "@/server/post/service";
+import { SignInButton } from "@/features/auth";
 import * as tagService from "@/server/tag/service";
 import { postSince } from "@/server/schema/post";
 import { buttonClass } from "@/components/ui/Button";
@@ -15,6 +16,16 @@ import { listHref, listParams, type PostListQuery } from "../listQuery";
 
 const PAGE_SIZE = 20;
 
+const EMPTY: Record<TabKey, { icon: typeof FileText; message: string; hint?: string }> = {
+  all: { icon: FileText, message: "No posts yet. Be the first to share a place!" },
+  mine: { icon: FileText, message: "You haven't shared any places yet" },
+  liked: {
+    icon: Heart,
+    message: "You haven't liked any posts yet",
+    hint: "Tap the heart on a post to keep it here",
+  },
+};
+
 export type PostListScreenProps = {
   searchParams: Promise<{
     tab?: string;
@@ -27,7 +38,8 @@ export type PostListScreenProps = {
 
 export async function PostListScreen({ searchParams }: PostListScreenProps) {
   const { tab, page: pageParam, tag, since } = await searchParams;
-  const currentTab: TabKey = tab === "mine" ? "mine" : "all";
+  const currentTab: TabKey =
+    tab === "mine" || tab === "liked" ? tab : "all";
   const currentPage = Math.max(1, Number(pageParam) || 1);
   const [session, vocabulary] = await Promise.all([auth(), tagService.list()]);
 
@@ -43,15 +55,21 @@ export async function PostListScreen({ searchParams }: PostListScreenProps) {
   const isFiltered = selectedTags.length > 0 || !!query.since;
 
   const userId = session?.user?.id;
-  const showMine = currentTab === "mine" && !!userId;
+  // "Yours" and "Liked" both need someone to be yours. Without an id they show
+  // a sign-in prompt instead, never an unfiltered list under their heading.
+  const needsAccount = currentTab !== "all" && !userId;
 
-  const result = await postService.list({
-    page: currentPage,
-    pageSize: PAGE_SIZE,
-    userId: showMine ? userId : undefined,
-    tags: selectedTags,
-    since: query.since,
-  });
+  const result = needsAccount
+    ? null
+    : await postService.list({
+        page: currentPage,
+        pageSize: PAGE_SIZE,
+        userId: currentTab === "mine" ? userId : undefined,
+        likedBy: currentTab === "liked" ? userId : undefined,
+        viewerId: userId,
+        tags: selectedTags,
+        since: query.since,
+      });
 
   const createLink = (
     <Link href="/posts/create" className={buttonClass({ size: "sm" })}>
@@ -78,55 +96,56 @@ export async function PostListScreen({ searchParams }: PostListScreenProps) {
         <PostFilter tags={vocabulary} query={query} />
       </div>
 
-      {currentTab === "mine" && !userId && (
-        <EmptyState icon={FileText} message="Sign in to see your posts" />
-      )}
-
-      {(showMine || currentTab === "all") &&
-        result.data.length === 0 &&
-        isFiltered && (
-          <EmptyState
-            icon={SearchX}
-            message="No posts match these filters"
-            action={
-              <Link
-                href={listHref({ tab: currentTab, tags: [] })}
-                className={buttonClass({ variant: "outline", size: "sm" })}
-              >
-                Clear filters
-              </Link>
-            }
-          />
-        )}
-
-      {(showMine || currentTab === "all") &&
-        result.data.length === 0 &&
-        !isFiltered && (
+      {needsAccount && (
         <EmptyState
-          icon={FileText}
+          icon={currentTab === "liked" ? Heart : FileText}
           message={
-            showMine
-              ? "You haven't shared any places yet"
-              : "No posts yet. Be the first to share a place!"
+            currentTab === "liked"
+              ? "Sign in to see the posts you've liked"
+              : "Sign in to see your posts"
           }
-          action={createLink}
+          action={<SignInButton />}
         />
       )}
 
-      {result.data.length > 0 && (
+      {result && result.data.length === 0 && isFiltered && (
+        <EmptyState
+          icon={SearchX}
+          message="No posts match these filters"
+          action={
+            <Link
+              href={listHref({ tab: currentTab, tags: [] })}
+              className={buttonClass({ variant: "outline", size: "sm" })}
+            >
+              Clear filters
+            </Link>
+          }
+        />
+      )}
+
+      {result && result.data.length === 0 && !isFiltered && (
+        <EmptyState
+          {...EMPTY[currentTab]}
+          action={currentTab === "liked" ? undefined : createLink}
+        />
+      )}
+
+      {result && result.data.length > 0 && (
         <div className="flex flex-col gap-5">
           {result.data.map((post) => (
-            <PostCard key={post.id} post={post} />
+            <PostCard key={post.id} post={post} isAuthenticated={!!userId} />
           ))}
         </div>
       )}
 
-      <Pagination
-        page={result.page}
-        totalPages={result.totalPages}
-        basePath="/posts"
-        params={listParams(query)}
-      />
+      {result && (
+        <Pagination
+          page={result.page}
+          totalPages={result.totalPages}
+          basePath="/posts"
+          params={listParams(query)}
+        />
+      )}
     </div>
   );
 }

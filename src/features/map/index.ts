@@ -5,4 +5,4 @@
  * @/components/map. A client component that imported this barrel would
  * otherwise pull MapScreen's session and database chain into the browser.
  */
-export { MapScreen } from "./screens/MapScreen";
+export { MapScreen, type MapScreenProps } from "./screens/MapScreen";

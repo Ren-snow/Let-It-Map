@@ -27,16 +27,19 @@ function MapCamera({
   locations,
   selection,
   focus,
+  skipOpeningFrame,
   bottomInset,
 }: {
   locations: LocationWithPosts[];
   selection: Selection | null;
   focus: PlaceDetails | null;
+  skipOpeningFrame: boolean;
   bottomInset: number;
 }) {
   const map = useMap();
   const core = useMapsLibrary("core");
-  const hasFitted = useRef(false);
+  // Arriving for one place, the busiest neighbourhood is beside the point.
+  const hasFitted = useRef(skipOpeningFrame);
 
   // The sheet moves while dragging; read it without re-running the pan.
   const bottomInsetRef = useRef(bottomInset);
@@ -95,6 +98,7 @@ export function MapView({
   onSelect,
   onPick,
   focus,
+  skipOpeningFrame = false,
   bottomInset,
   viewportHeight,
   onBoundsChange,
@@ -104,6 +108,8 @@ export function MapView({
   onSelect: (location: LocationWithPosts) => void;
   onPick: (pick: MapPick) => void;
   focus: PlaceDetails | null;
+  /** Leave the camera to `focus` rather than opening on the busiest area. */
+  skipOpeningFrame?: boolean;
   bottomInset: number;
   /** Measured, so the zoom floor matches the frame this map actually has. */
   viewportHeight: number;
@@ -130,6 +136,7 @@ export function MapView({
         locations={locations}
         selection={selection}
         focus={focus}
+        skipOpeningFrame={skipOpeningFrame}
         bottomInset={bottomInset}
       />
       <MapPicks onPick={onPick} />

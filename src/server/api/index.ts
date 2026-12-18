@@ -1,5 +1,7 @@
 import { Hono } from "hono";
 import { toResponse } from "./errors";
+import { bookmarks } from "@/server/bookmark/routes";
+import { likes } from "@/server/like/routes";
 import { posts } from "@/server/post/routes";
 import { user } from "@/server/user/routes";
 
@@ -7,6 +9,8 @@ import { user } from "@/server/user/routes";
 const app = new Hono()
   .basePath("/api")
   .route("/posts", posts)
+  .route("/likes", likes)
+  .route("/bookmarks", bookmarks)
   .route("/user", user);
 
 app.onError(toResponse);

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MapPin, Navigation, Pencil } from "lucide-react";
+import { ArrowLeft, Map as MapIcon, MapPin, Navigation, Pencil } from "lucide-react";
 import { auth } from "@/lib/auth";
 import * as postService from "@/server/post/service";
+import * as bookmarkService from "@/server/bookmark/service";
+import { BookmarkButton } from "@/features/bookmark";
 import { MapProvider } from "@/components/map/MapProvider";
 import { LocationMiniMap } from "@/components/map/LocationMiniMap";
 import { Avatar } from "@/components/ui/Avatar";
@@ -13,6 +15,7 @@ import { longDate } from "@/lib/format";
 import { directionsUrl } from "@/lib/maps";
 import { listHref } from "../listQuery";
 import { DeletePostButton } from "../components/DeletePostButton";
+import { LikeButton } from "../components/LikeButton";
 
 export type PostDetailScreenProps = {
   params: Promise<{ id: string }>;
@@ -20,11 +23,16 @@ export type PostDetailScreenProps = {
 
 export async function PostDetailScreen({ params }: PostDetailScreenProps) {
   const { id } = await params;
-  const [post, session] = await Promise.all([postService.get(id), auth()]);
+  const session = await auth();
+  const viewerId = session?.user?.id;
+  const post = await postService.get(id, viewerId);
 
   if (!post) notFound();
 
-  const isAuthor = session?.user?.id === post.user.id;
+  const isAuthor = viewerId === post.user.id;
+  const isSaved = viewerId
+    ? await bookmarkService.isSaved(viewerId, post.location.id)
+    : false;
 
   return (
     <article className={`${page.container} ${page.narrow}`}>
@@ -73,14 +81,22 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
         {post.description}
       </p>
 
-      {post.tags.length > 0 && (
-        <div className="mt-6">
+      <div className="mt-6 flex items-end justify-between gap-3">
+        <div className="min-w-0">
           <TagList
             tags={post.tags}
             href={(tag) => listHref({ tab: "all", tags: [tag.slug] })}
           />
         </div>
-      )}
+        <div className="-mr-2.5 shrink-0">
+          <LikeButton
+            postId={post.id}
+            initialLiked={post.isLiked}
+            initialCount={post.likeCount}
+            isAuthenticated={!!viewerId}
+          />
+        </div>
+      </div>
 
       <section
         className={`mt-8 overflow-hidden border border-border ${radius.panel}`}
@@ -113,6 +129,27 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
           >
             <Navigation className="h-4 w-4" />
           </a>
+        </div>
+
+        <div className="flex gap-2 border-t border-border bg-surface p-4">
+          <BookmarkButton
+            locationId={post.location.id}
+            initialSaved={isSaved}
+            isAuthenticated={!!viewerId}
+            signInReturnTo={`/posts/${post.id}`}
+            className="flex-1"
+          />
+          <Link
+            href={`/?place=${post.location.id}`}
+            className={buttonClass({
+              variant: "outline",
+              size: "sm",
+              className: "flex-1",
+            })}
+          >
+            <MapIcon className="h-4 w-4" />
+            Show on map
+          </Link>
         </div>
       </section>
     </article>

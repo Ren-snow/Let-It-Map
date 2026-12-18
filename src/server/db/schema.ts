@@ -154,3 +154,46 @@ export const userTags = pgTable(
   // Only ever read for one person at a time, so the key's own index is enough.
   (userTag) => [primaryKey({ columns: [userTag.userId, userTag.tagId] })],
 );
+
+// ============================================================
+// Likes and saved places
+// ============================================================
+
+/** One person's like on one post. The key is the uniqueness rule. */
+export const postLikes = pgTable(
+  "post_like",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    /** Orders the "Liked" list by when you liked a post, not when it was written. */
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (like) => [
+    primaryKey({ columns: [like.userId, like.postId] }),
+    // The key leads with user_id; counting a post's likes needs its own index.
+    index("post_like_post_id_idx").on(like.postId),
+  ],
+);
+
+/**
+ * A place someone wants to go. Saved per location rather than per post: the
+ * wish is to visit Abbey Road, not to reread one person's account of it.
+ */
+export const locationBookmarks = pgTable(
+  "location_bookmark",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  // Only ever read for one person at a time, so the key's own index is enough.
+  (bookmark) => [primaryKey({ columns: [bookmark.userId, bookmark.locationId] })],
+);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { Bookmark, Plus } from "lucide-react";
 import { AuthGatedLink } from "@/features/auth";
 import { PlaceSearchBox } from "@/components/map/PlaceSearchBox";
 import type { MapPick } from "@/components/map/MapPicks";
@@ -10,7 +10,7 @@ import { usePlaceLookup } from "@/hooks/usePlaceLookup";
 import { MapView } from "./MapView";
 import { LocationSheet } from "./LocationSheet";
 import { useBottomSheet } from "../hooks/useBottomSheet";
-import type { Selection } from "../types";
+import { placeOf, type Selection } from "../types";
 import { isWithin } from "../geo";
 import type { PlaceDetails } from "@/types/common";
 import type { LocationWithPosts } from "@/server/location/types";
@@ -18,19 +18,35 @@ import type { LocationWithPosts } from "@/server/location/types";
 export function MapExplorer({
   locations,
   isAuthenticated,
+  savedIds: initialSavedIds,
+  initialLocationId,
 }: {
   locations: LocationWithPosts[];
   isAuthenticated: boolean;
+  /** Locations the viewer wants to go to. Empty when signed out. */
+  savedIds: string[];
+  /** Opened and centred on arrival, as a link from the saved list asks. */
+  initialLocationId?: string;
 }) {
+  const initialLocation = locations.find((l) => l.id === initialLocationId);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewportHeight, setViewportHeight] = useState(0);
-  const [selection, setSelection] = useState<Selection | null>(null);
-  const [focus, setFocus] = useState<PlaceDetails | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(
+    initialLocation ? { kind: "saved", location: initialLocation } : null,
+  );
+  const [focus, setFocus] = useState<PlaceDetails | null>(
+    initialLocation ? placeOf({ kind: "saved", location: initialLocation }) : null,
+  );
   const [bounds, setBounds] = useState<google.maps.LatLngBoundsLiteral | null>(
     null,
   );
+  // Kept here rather than re-fetched, so saving a place in the sheet moves it
+  // in or out of the "Saved" filter at once.
+  const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
+  const [savedOnly, setSavedOnly] = useState(false);
 
-  const sheet = useBottomSheet(viewportHeight);
+  const sheet = useBottomSheet(viewportHeight, initialLocation ? "half" : "peek");
   const { fetchPlace, lookUpAddress } = usePlaceLookup();
 
   useEffect(() => {
@@ -77,13 +93,26 @@ export function MapExplorer({
     if (place) selectPlace(place);
   }
 
+  function handleSavedChange(locationId: string, saved: boolean) {
+    setSavedIds((current) => {
+      const next = new Set(current);
+      if (saved) next.add(locationId);
+      else next.delete(locationId);
+      return next;
+    });
+  }
+
   // Dragging the sheet down to peek means "I'm done with this place".
   const activeSelection = sheet.snap === "peek" ? null : selection;
 
+  const shownLocations = savedOnly
+    ? locations.filter((location) => savedIds.has(location.id))
+    : locations;
+
   // What the map is actually showing right now — this is the "area".
   const visibleLocations = bounds
-    ? locations.filter((location) => isWithin(location, bounds))
-    : locations;
+    ? shownLocations.filter((location) => isWithin(location, bounds))
+    : shownLocations;
 
   const areaPostCount = visibleLocations.reduce(
     (total, location) => total + location.posts.length,
@@ -94,11 +123,12 @@ export function MapExplorer({
     <div ref={containerRef} className="relative h-full w-full overflow-hidden">
       <div className="absolute inset-0">
         <MapView
-          locations={locations}
+          locations={shownLocations}
           selection={activeSelection}
           onSelect={selectLocation}
           onPick={(pick) => void handlePick(pick)}
           focus={focus}
+          skipOpeningFrame={!!initialLocation}
           bottomInset={sheet.visibleHeight}
           viewportHeight={viewportHeight}
           onBoundsChange={setBounds}
@@ -114,6 +144,26 @@ export function MapExplorer({
             onPick={handleSearch}
           />
         </div>
+
+        {/* Only someone signed in has anything saved to filter by. */}
+        {isAuthenticated && (
+          <div className="mx-auto mt-2 flex max-w-xl">
+            <button
+              type="button"
+              aria-pressed={savedOnly}
+              onClick={() => setSavedOnly(!savedOnly)}
+              className={`pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 border px-3 py-1.5 text-xs font-medium shadow-sm transition-colors ${radius.control} ${
+                savedOnly
+                  ? "border-accent bg-accent text-white"
+                  : "border-border bg-surface text-foreground hover:bg-surface-alt"
+              }`}
+            >
+              <Bookmark className={`h-3.5 w-3.5 ${savedOnly ? "fill-current" : ""}`} />
+              Saved
+              <span className="tabular-nums opacity-70">{savedIds.size}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Primary action, kept above the sheet and out of the way when it is open */}
@@ -137,6 +187,9 @@ export function MapExplorer({
       <LocationSheet
         selection={activeSelection}
         isAuthenticated={isAuthenticated}
+        savedIds={savedIds}
+        onSavedChange={handleSavedChange}
+        savedOnly={savedOnly}
         areaLocations={visibleLocations}
         areaPostCount={areaPostCount}
         onSelectLocation={selectLocation}

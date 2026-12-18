@@ -1,18 +1,62 @@
 import Link from "next/link";
-import { ChevronRight, FileText, LogIn, Pencil, PlusIcon } from "lucide-react";
+import {
+  Bookmark,
+  ChevronRight,
+  FileText,
+  Heart,
+  LogIn,
+  Pencil,
+  PlusIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { auth } from "@/lib/auth";
 import * as postService from "@/server/post/service";
+import * as likeService from "@/server/like/service";
+import * as bookmarkService from "@/server/bookmark/service";
 import { SignInButton, SignOutButton } from "@/features/auth";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { page, radius } from "@/components/ui/tokens";
-import { postCount } from "@/lib/format";
+import { placeCount, postCount } from "@/lib/format";
 
 /** The feed already lists these, filtered and paged. This only counts them. */
 const MY_POSTS_HREF = "/posts?tab=mine";
+const LIKED_HREF = "/posts?tab=liked";
+const SAVED_HREF = "/me/saved";
 const EDIT_HREF = "/me/edit";
+
+/** One count that opens the list it counts. */
+function SummaryRow({
+  href,
+  icon: Icon,
+  title,
+  subtitle,
+}: {
+  href: string;
+  icon: LucideIcon;
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`flex items-center gap-4 border border-border bg-surface p-5 transition-all hover:-translate-y-0.5 hover:border-accent/20 hover:shadow-lg ${radius.panel}`}
+    >
+      <div
+        className={`flex h-11 w-11 shrink-0 items-center justify-center bg-accent-light text-accent ${radius.control}`}
+      >
+        <Icon className="h-5 w-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{title}</p>
+        <p className="text-sm text-muted">{subtitle}</p>
+      </div>
+      <ChevronRight className="h-5 w-5 shrink-0 text-faint" />
+    </Link>
+  );
+}
 
 export async function ProfileScreen() {
   const session = await auth();
@@ -35,7 +79,11 @@ export async function ProfileScreen() {
     );
   }
 
-  const total = await postService.countByAuthor(user.id);
+  const [total, likedTotal, savedTotal] = await Promise.all([
+    postService.countByAuthor(user.id),
+    likeService.countByUser(user.id),
+    bookmarkService.countByUser(user.id),
+  ]);
 
   return (
     <div className={`${page.container} ${page.narrow}`}>
@@ -79,22 +127,31 @@ export async function ProfileScreen() {
             }
           />
         ) : (
-          <Link
+          <SummaryRow
             href={MY_POSTS_HREF}
-            className={`flex items-center gap-4 border border-border bg-surface p-5 transition-all hover:-translate-y-0.5 hover:border-accent/20 hover:shadow-lg ${radius.panel}`}
-          >
-            <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center bg-accent-light text-accent ${radius.control}`}
-            >
-              <FileText className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{postCount(total)}</p>
-              <p className="text-sm text-muted">See everything you&rsquo;ve shared</p>
-            </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-faint" />
-          </Link>
+            icon={FileText}
+            title={postCount(total)}
+            subtitle="See everything you’ve shared"
+          />
         )}
+      </section>
+
+      {/* Always shown, even at zero: the row is also where you learn the
+          heart and the bookmark keep things somewhere. */}
+      <section className="mt-10 space-y-4">
+        <h2 className="font-serif text-2xl tracking-tight">Liked &amp; saved</h2>
+        <SummaryRow
+          href={LIKED_HREF}
+          icon={Heart}
+          title={postCount(likedTotal)}
+          subtitle="Posts you’ve liked"
+        />
+        <SummaryRow
+          href={SAVED_HREF}
+          icon={Bookmark}
+          title={placeCount(savedTotal)}
+          subtitle="Places you want to go"
+        />
       </section>
     </div>
   );

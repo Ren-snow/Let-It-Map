@@ -39,3 +39,8 @@ export function longDate(date: Date): string {
 export function postCount(count: number): string {
   return count === 1 ? "1 post" : `${count} posts`;
 }
+
+/** "1 place" / "3 places". */
+export function placeCount(count: number): string {
+  return count === 1 ? "1 place" : `${count} places`;
+}
