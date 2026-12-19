@@ -18,7 +18,7 @@ const APPEARANCE = {
     list: `border border-border bg-surface shadow-lg ${radius.control}`,
   },
   overlay: {
-    input: `w-full border border-border/50 bg-background/90 py-3 pl-11 pr-10 text-sm shadow-lg backdrop-blur-xl placeholder:text-faint focus:border-accent focus:outline-none ${radius.panel}`,
+    input: `w-full border border-border/60 bg-surface py-3 pl-11 pr-10 text-sm shadow-lg placeholder:text-faint focus:border-accent focus:outline-none ${radius.panel}`,
     list: `border border-border bg-surface shadow-xl ${radius.panel}`,
   },
 } as const;
