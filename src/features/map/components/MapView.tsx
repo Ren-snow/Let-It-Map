@@ -6,7 +6,7 @@ import type { MapEvent } from "@vis.gl/react-google-maps";
 import { MapPicks, type MapPick } from "@/components/map/MapPicks";
 import { placeOf, type Selection } from "../types";
 import { densestCluster, minZoomFor } from "../geo";
-import type { PlaceDetails } from "@/types/common";
+import type { LatLng, PlaceDetails } from "@/types/common";
 import type { LocationWithPosts } from "@/server/location/types";
 
 const FALLBACK_CENTER = { lat: 20, lng: 0 };
@@ -14,6 +14,14 @@ const FALLBACK_ZOOM = 2;
 const SINGLE_PIN_ZOOM = 14;
 const SEARCH_ZOOM = 15;
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAP_ID;
+
+/**
+ * Where the camera was when the map last settled. Module state, so it outlives
+ * the screen: leaving for Posts and coming back reopens the map where it was
+ * left instead of reframing the busiest neighbourhood from scratch. It lasts
+ * for the page's lifetime, which is the span the reused map instance has too.
+ */
+let lastCamera: { center: LatLng; zoom: number } | null = null;
 
 function isSelected(selection: Selection | null, location: LocationWithPosts) {
   return selection?.kind === "saved" && selection.location.id === location.id;
@@ -29,23 +37,36 @@ function MapCamera({
   focus,
   skipOpeningFrame,
   bottomInset,
+  onBoundsChange,
 }: {
   locations: LocationWithPosts[];
   selection: Selection | null;
   focus: PlaceDetails | null;
   skipOpeningFrame: boolean;
   bottomInset: number;
+  onBoundsChange: (bounds: google.maps.LatLngBoundsLiteral | null) => void;
 }) {
   const map = useMap();
   const core = useMapsLibrary("core");
-  // Arriving for one place, the busiest neighbourhood is beside the point.
-  const hasFitted = useRef(skipOpeningFrame);
+  // Arriving for one place, or coming back to a map already looked at, the
+  // busiest neighbourhood is beside the point.
+  const hasFitted = useRef(skipOpeningFrame || lastCamera !== null);
 
   // The sheet moves while dragging; read it without re-running the pan.
   const bottomInsetRef = useRef(bottomInset);
   useEffect(() => {
     bottomInsetRef.current = bottomInset;
   }, [bottomInset]);
+
+  // A reused map has already settled, so no idle may follow its return; read
+  // the area it shows now. A brand new one has no bounds yet and reports
+  // through idle instead.
+  useEffect(() => {
+    const bounds = map?.getBounds();
+    if (bounds) onBoundsChange(bounds.toJSON());
+    // Once per map instance; the callback is a state setter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map]);
 
   // Open on the busiest neighbourhood rather than on every pin at once.
   useEffect(() => {
@@ -120,8 +141,12 @@ export function MapView({
 
   return (
     <Map
-      defaultCenter={FALLBACK_CENTER}
-      defaultZoom={FALLBACK_ZOOM}
+      defaultCenter={lastCamera?.center ?? FALLBACK_CENTER}
+      defaultZoom={lastCamera?.zoom ?? FALLBACK_ZOOM}
+      // Keeps the Google map instance when the screen unmounts and hands it
+      // back on return, so switching tabs does not rebuild the map and refetch
+      // its tiles and styles each time.
+      reuseMaps
       className="h-full w-full"
       gestureHandling="greedy"
       disableDefaultUI
@@ -130,7 +155,14 @@ export function MapView({
       minZoom={minZoomFor(viewportHeight)}
       mapId={MAP_ID}
       // idle fires once the camera settles, so this does not run mid-gesture.
-      onIdle={(e: MapEvent) => onBoundsChange(e.map.getBounds()?.toJSON() ?? null)}
+      onIdle={(e: MapEvent) => {
+        const center = e.map.getCenter();
+        const zoom = e.map.getZoom();
+        if (center && zoom !== undefined) {
+          lastCamera = { center: center.toJSON(), zoom };
+        }
+        onBoundsChange(e.map.getBounds()?.toJSON() ?? null);
+      }}
     >
       <MapCamera
         locations={locations}
@@ -138,6 +170,7 @@ export function MapView({
         focus={focus}
         skipOpeningFrame={skipOpeningFrame}
         bottomInset={bottomInset}
+        onBoundsChange={onBoundsChange}
       />
       <MapPicks onPick={onPick} />
 

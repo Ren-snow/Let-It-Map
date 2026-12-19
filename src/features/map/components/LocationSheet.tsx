@@ -44,8 +44,7 @@ export function LocationSheet({
   areaPostCount,
   onSelectLocation,
   snap,
-  sheetHeight,
-  translate,
+  sheetStyle,
   isDragging,
   dragHandlers,
 }: {
@@ -59,8 +58,7 @@ export function LocationSheet({
   areaPostCount: number;
   onSelectLocation: (location: LocationWithPosts) => void;
   snap: Snap;
-  sheetHeight: number;
-  translate: number;
+  sheetStyle: { height: string; transform: string };
   isDragging: boolean;
   dragHandlers: React.ComponentProps<"div">;
 }) {
@@ -71,8 +69,7 @@ export function LocationSheet({
     <section
       aria-label="Location details"
       style={{
-        height: sheetHeight,
-        transform: `translateY(${translate}px)`,
+        ...sheetStyle,
         transition: isDragging
           ? "none"
           : "transform 300ms cubic-bezier(0.16, 1, 0.3, 1)",

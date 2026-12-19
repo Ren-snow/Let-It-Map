@@ -1,6 +1,6 @@
 import { LogIn } from "lucide-react";
 import { auth } from "@/lib/auth";
-import * as tagService from "@/server/tag/service";
+import { listTagVocabulary } from "@/lib/cache";
 import { SignInButton } from "@/features/auth";
 import { MapProvider } from "@/components/map/MapProvider";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -36,7 +36,7 @@ export async function PostCreateScreen({ searchParams }: PostCreateScreenProps) 
   const [initialPlace, session, tags] = await Promise.all([
     searchParams.then(readPlace),
     auth(),
-    tagService.list(),
+    listTagVocabulary(),
   ]);
 
   return (

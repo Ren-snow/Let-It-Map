@@ -3,7 +3,7 @@ import { LogIn } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { SignInButton } from "@/features/auth";
 import * as postService from "@/server/post/service";
-import * as tagService from "@/server/tag/service";
+import { listTagVocabulary } from "@/lib/cache";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { page } from "@/components/ui/tokens";
 import { EditPostForm } from "../components/EditPostForm";
@@ -17,7 +17,7 @@ export async function PostEditScreen({ params }: PostEditScreenProps) {
   const [post, session, tags] = await Promise.all([
     postService.get(id),
     auth(),
-    tagService.list(),
+    listTagVocabulary(),
   ]);
 
   if (!post) notFound();
