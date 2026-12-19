@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
 import { AuthGatedLink } from "@/features/auth";
 import { api } from "@/lib/api/client";
@@ -26,6 +27,7 @@ export function LikeButton({
   initialCount: number;
   isAuthenticated: boolean;
 }) {
+  const router = useRouter();
   const [liked, setLiked] = useState(initialLiked);
   const [count, setCount] = useState(initialCount);
   const [isPending, setIsPending] = useState(false);
@@ -70,6 +72,8 @@ export function LikeButton({
       const state = await response.json();
       setLiked(state.liked);
       setCount(state.likeCount);
+      // Other screens kept in the client cache still show the old heart.
+      router.refresh();
     } catch {
       setLiked(before.liked);
       setCount(before.count);

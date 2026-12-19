@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { CACHE_TAGS, EXPIRE_NOW } from "@/server/cacheTags";
 import { avatarInput, updateProfileInput } from "@/server/schema/user";
 import { authRequired, type AuthEnv } from "@/server/api/middleware/auth";
 import * as userService from "./service";
@@ -31,6 +32,8 @@ export const user = new Hono<AuthEnv>()
         c.get("userId"),
         c.req.valid("json"),
       );
+      // The map's sheet prints "by <name>" under each post.
+      revalidateTag(CACHE_TAGS.mapPins, EXPIRE_NOW);
       revalidateEverything();
       return c.json(profile);
     },

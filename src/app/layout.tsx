@@ -14,7 +14,7 @@ const dmSerif = DM_Serif_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Let It Map — Discover the World Through the Beatles' Eyes",
+  title: "Let It Map",
   description:
     "Pin legendary spots on the map, share your stories, and explore a world of Beatles fan experiences.",
 };

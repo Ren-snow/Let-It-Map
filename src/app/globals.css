@@ -76,6 +76,19 @@ body {
   color: white;
 }
 
+/* iOS zooms the page into any field whose text is under 16px the moment it
+   takes focus, and leaves it zoomed. Touch screens get 16px fields instead;
+   a mouse keeps the smaller size the design uses. Unlayered on purpose, so it
+   outranks the text-sm utility on the field itself. Pinch zoom stays intact,
+   which a maximum-scale viewport would have taken away. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 /* ===== Keyframe Animations ===== */
 @keyframes float {
   0%, 100% { transform: translateY(0px); }

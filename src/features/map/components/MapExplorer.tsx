@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Bookmark, Plus } from "lucide-react";
 import { AuthGatedLink } from "@/features/auth";
 import { PlaceSearchBox } from "@/components/map/PlaceSearchBox";
@@ -49,9 +49,12 @@ export function MapExplorer({
   const sheet = useBottomSheet(viewportHeight, initialLocation ? "half" : "peek");
   const { fetchPlace, lookUpAddress } = usePlaceLookup();
 
-  useEffect(() => {
+  // Measured before the first paint rather than waiting for the observer's
+  // first report, so the sheet and the FAB start where they belong.
+  useLayoutEffect(() => {
     const element = containerRef.current;
     if (!element) return;
+    setViewportHeight(element.getBoundingClientRect().height);
     const observer = new ResizeObserver(([entry]) =>
       setViewportHeight(entry.contentRect.height),
     );
@@ -135,8 +138,15 @@ export function MapExplorer({
         />
       </div>
 
-      {/* Floats over the map; the pointer passes through the gutter beside it. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 p-3">
+      {/* Floats over the map; the pointer passes through the gutter beside it.
+          With the sheet fully open there is no map left to search, so the bar
+          lifts away; inert keeps it from taking taps or focus while it is gone. */}
+      <div
+        inert={sheet.snap === "full"}
+        className={`pointer-events-none absolute inset-x-0 top-0 z-30 p-3 transition-[opacity,transform] duration-300 ease-out ${
+          sheet.snap === "full" ? "-translate-y-4 opacity-0" : "opacity-100"
+        }`}
+      >
         <div className="pointer-events-auto mx-auto max-w-xl">
           <PlaceSearchBox
             id="mapSearch"
@@ -172,7 +182,7 @@ export function MapExplorer({
         isAuthenticated={isAuthenticated}
         aria-label="Create a post"
         style={{
-          bottom: sheet.visibleHeight + 16,
+          bottom: sheet.aboveSheet(16),
           transition: sheet.isDragging
             ? "none"
             : "bottom 300ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms",
@@ -194,8 +204,7 @@ export function MapExplorer({
         areaPostCount={areaPostCount}
         onSelectLocation={selectLocation}
         snap={sheet.snap}
-        sheetHeight={sheet.sheetHeight}
-        translate={sheet.translate}
+        sheetStyle={sheet.sheetStyle}
         isDragging={sheet.isDragging}
         dragHandlers={sheet.dragHandlers}
       />

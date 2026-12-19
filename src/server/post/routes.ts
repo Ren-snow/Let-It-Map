@@ -1,12 +1,15 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { CACHE_TAGS, EXPIRE_NOW } from "@/server/cacheTags";
 import { createPostInput, updatePostInput } from "@/server/schema/post";
 import { authRequired, type AuthEnv } from "@/server/api/middleware/auth";
 import * as postService from "./service";
 
 /** "/" renders per request, but revalidate anyway so a cached map stays honest. */
 function revalidatePost(id: string) {
+  // Every post write can move, add, retitle or remove a pin.
+  revalidateTag(CACHE_TAGS.mapPins, EXPIRE_NOW);
   revalidatePath("/");
   revalidatePath("/posts");
   revalidatePath(`/posts/${id}`);

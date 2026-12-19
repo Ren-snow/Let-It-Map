@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Bookmark } from "lucide-react";
 import { AuthGatedLink } from "@/features/auth";
 import { api } from "@/lib/api/client";
@@ -29,6 +30,7 @@ export function BookmarkButton({
   onChange?: (saved: boolean) => void;
   className?: string;
 }) {
+  const router = useRouter();
   const [saved, setSaved] = useState(initialSaved);
   const [isPending, setIsPending] = useState(false);
 
@@ -69,6 +71,8 @@ export function BookmarkButton({
         : await api.api.bookmarks[":id"].$delete(request);
 
       if (!response.ok) throw new Error();
+      // Other screens kept in the client cache still show the old state.
+      router.refresh();
     } catch {
       setSaved(!next);
       onChange?.(!next);

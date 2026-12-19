@@ -1,5 +1,5 @@
 import { auth } from "@/lib/auth";
-import * as locationService from "@/server/location/service";
+import { listMapPins } from "@/lib/cache";
 import * as bookmarkService from "@/server/bookmark/service";
 import { MapProvider } from "@/components/map/MapProvider";
 import { MapExplorer } from "../components/MapExplorer";
@@ -14,7 +14,7 @@ export type MapScreenProps = {
  */
 export async function MapScreen({ searchParams }: MapScreenProps) {
   const [locations, session, { place }] = await Promise.all([
-    locationService.listPins(),
+    listMapPins(),
     auth(),
     searchParams,
   ]);

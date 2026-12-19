@@ -3,7 +3,7 @@ import { PlusIcon, FileText, Heart, SearchX } from "lucide-react";
 import { auth } from "@/lib/auth";
 import * as postService from "@/server/post/service";
 import { SignInButton } from "@/features/auth";
-import * as tagService from "@/server/tag/service";
+import { listTagVocabulary } from "@/lib/cache";
 import { postSince } from "@/server/schema/post";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -19,11 +19,7 @@ const PAGE_SIZE = 20;
 const EMPTY: Record<TabKey, { icon: typeof FileText; message: string; hint?: string }> = {
   all: { icon: FileText, message: "No posts yet. Be the first to share a place!" },
   mine: { icon: FileText, message: "You haven't shared any places yet" },
-  liked: {
-    icon: Heart,
-    message: "You haven't liked any posts yet",
-    hint: "Tap the heart on a post to keep it here",
-  },
+  liked: { icon: Heart, message: "You haven't liked any posts yet" },
 };
 
 export type PostListScreenProps = {
@@ -41,7 +37,7 @@ export async function PostListScreen({ searchParams }: PostListScreenProps) {
   const currentTab: TabKey =
     tab === "mine" || tab === "liked" ? tab : "all";
   const currentPage = Math.max(1, Number(pageParam) || 1);
-  const [session, vocabulary] = await Promise.all([auth(), tagService.list()]);
+  const [session, vocabulary] = await Promise.all([auth(), listTagVocabulary()]);
 
   // Unknown slugs and dates are dropped rather than rejected: a stale or
   // hand-edited link should still show a list, just a less narrowed one.
