@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { listMapPins } from "@/lib/cache";
 import * as bookmarkService from "@/server/bookmark/service";
 import * as visitService from "@/server/visit/service";
+import * as tripService from "@/server/trip/service";
 import { MapProvider } from "@/components/map/MapProvider";
 import { MapExplorer } from "../components/MapExplorer";
 
@@ -21,12 +22,13 @@ export async function MapScreen({ searchParams }: MapScreenProps) {
   ]);
 
   const userId = session?.user?.id;
-  const [savedIds, visits] = userId
+  const [savedIds, visits, trips] = userId
     ? await Promise.all([
         bookmarkService.listLocationIds(userId),
         visitService.listByUser(userId),
+        tripService.listByUser(userId),
       ])
-    : [[], []];
+    : [[], [], []];
 
   return (
     <div className="h-[var(--app-height)] w-full">
@@ -36,6 +38,7 @@ export async function MapScreen({ searchParams }: MapScreenProps) {
           isAuthenticated={!!userId}
           savedIds={savedIds}
           visits={visits.map(({ id, byPost }) => ({ id, byPost }))}
+          trips={trips.map(({ id, title, stopCount }) => ({ id, title, stopCount }))}
           initialLocationId={place}
         />
       </MapProvider>

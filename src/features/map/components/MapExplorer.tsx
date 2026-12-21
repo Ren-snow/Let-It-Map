@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Bookmark, Plus } from "lucide-react";
 import { AuthGatedLink } from "@/features/auth";
 import { visitState, type VisitState } from "@/features/visit";
+import type { TripChoice } from "@/features/trip-picker";
 import { PlaceSearchBox } from "@/components/map/PlaceSearchBox";
 import type { MapPick } from "@/components/map/MapPicks";
 import { radius } from "@/components/ui/tokens";
@@ -21,6 +22,7 @@ export function MapExplorer({
   isAuthenticated,
   savedIds: initialSavedIds,
   visits,
+  trips,
   initialLocationId,
 }: {
   locations: LocationWithPosts[];
@@ -29,6 +31,8 @@ export function MapExplorer({
   savedIds: string[];
   /** Places the viewer has been, marked or posted about. Empty when signed out. */
   visits: { id: string; byPost: boolean }[];
+  /** The viewer's trips, for "Add to trip". Empty when signed out. */
+  trips: TripChoice[];
   /** Opened and centred on arrival, as a link from the saved list asks. */
   initialLocationId?: string;
 }) {
@@ -213,6 +217,7 @@ export function MapExplorer({
         savedIds={savedIds}
         onSavedChange={handleSavedChange}
         visitStates={visitStates}
+        trips={trips}
         onVisitChange={handleVisitChange}
         savedOnly={savedOnly}
         areaLocations={visibleLocations}

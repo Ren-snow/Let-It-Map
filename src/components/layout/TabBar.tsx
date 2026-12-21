@@ -26,7 +26,8 @@ const TABS: Tab[] = [
     href: "/me",
     label: "Profile",
     icon: User,
-    isActive: (p) => p.startsWith("/me"),
+    // Trips are reached from the profile, so they keep it lit.
+    isActive: (p) => p.startsWith("/me") || p.startsWith("/trips"),
   },
 ];
 
