@@ -19,8 +19,8 @@ export const metadata: Metadata = {
     "Pin legendary spots on the map, share your stories, and explore a world of Beatles fan experiences.",
 };
 
-// viewportFit: "cover" lets the layout extend under the iOS home indicator,
-// which is what --safe-bottom then pads back.
+// viewportFit: "cover" lets the layout extend under the iOS status bar and
+// home indicator, which is what --safe-top and --safe-bottom then pad back.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,

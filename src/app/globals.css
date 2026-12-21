@@ -32,9 +32,15 @@
   /* App shell — bottom navigation and iOS safe area */
   --nav-height: 4rem;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  /* Viewport height available to a screen once the tab bar is subtracted.
-     dvh (not vh) so the iOS Safari address bar does not clip the layout. */
-  --app-height: calc(100dvh - var(--nav-height) - var(--safe-bottom));
+  /* The status bar. iOS draws its own blurred edge over whatever sits under
+     it, so the shell keeps that strip plain background rather than map. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  /* Viewport height available to a screen once the status bar and tab bar
+     are subtracted. dvh (not vh) so the iOS Safari address bar does not clip
+     the layout. */
+  --app-height: calc(
+    100dvh - var(--safe-top) - var(--nav-height) - var(--safe-bottom)
+  );
 }
 
 /* ===== Tailwind v4 Theme Registration ===== */
