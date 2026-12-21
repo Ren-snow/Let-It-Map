@@ -4,7 +4,9 @@ import { ArrowLeft, Map as MapIcon, MapPin, Navigation, Pencil } from "lucide-re
 import { auth } from "@/lib/auth";
 import * as postService from "@/server/post/service";
 import * as bookmarkService from "@/server/bookmark/service";
+import * as visitService from "@/server/visit/service";
 import { BookmarkButton } from "@/features/bookmark";
+import { VisitButton, visitState } from "@/features/visit";
 import { MapProvider } from "@/components/map/MapProvider";
 import { LocationMiniMap } from "@/components/map/LocationMiniMap";
 import { Avatar } from "@/components/ui/Avatar";
@@ -30,9 +32,12 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
   if (!post) notFound();
 
   const isAuthor = viewerId === post.user.id;
-  const isSaved = viewerId
-    ? await bookmarkService.isSaved(viewerId, post.location.id)
-    : false;
+  const [isSaved, visit] = viewerId
+    ? await Promise.all([
+        bookmarkService.isSaved(viewerId, post.location.id),
+        visitService.find(viewerId, post.location.id),
+      ])
+    : [false, null];
 
   return (
     <article className={`${page.container} ${page.narrow}`}>
@@ -131,20 +136,25 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
           </a>
         </div>
 
-        <div className="flex gap-2 border-t border-border bg-surface p-4">
+        <div className="grid grid-cols-2 gap-2 border-t border-border bg-surface p-4">
           <BookmarkButton
             locationId={post.location.id}
             initialSaved={isSaved}
             isAuthenticated={!!viewerId}
             signInReturnTo={`/posts/${post.id}`}
-            className="flex-1"
+          />
+          <VisitButton
+            locationId={post.location.id}
+            initialState={visitState(visit)}
+            isAuthenticated={!!viewerId}
+            signInReturnTo={`/posts/${post.id}`}
           />
           <Link
             href={`/?place=${post.location.id}`}
             className={buttonClass({
               variant: "outline",
               size: "sm",
-              className: "flex-1",
+              className: "col-span-2",
             })}
           >
             <MapIcon className="h-4 w-4" />

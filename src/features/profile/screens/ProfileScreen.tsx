@@ -5,6 +5,7 @@ import {
   FileText,
   Heart,
   LogIn,
+  MapPinCheck,
   Pencil,
   PlusIcon,
   type LucideIcon,
@@ -13,6 +14,7 @@ import { auth } from "@/lib/auth";
 import * as postService from "@/server/post/service";
 import * as likeService from "@/server/like/service";
 import * as bookmarkService from "@/server/bookmark/service";
+import * as visitService from "@/server/visit/service";
 import { SignInButton, SignOutButton } from "@/features/auth";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonClass } from "@/components/ui/Button";
@@ -25,6 +27,7 @@ import { placeCount, postCount } from "@/lib/format";
 const MY_POSTS_HREF = "/posts?tab=mine";
 const LIKED_HREF = "/posts?tab=liked";
 const SAVED_HREF = "/me/saved";
+const VISITED_HREF = "/me/visited";
 const EDIT_HREF = "/me/edit";
 
 /** One count that opens the list it counts. */
@@ -79,10 +82,11 @@ export async function ProfileScreen() {
     );
   }
 
-  const [total, likedTotal, savedTotal] = await Promise.all([
+  const [total, likedTotal, savedTotal, visited] = await Promise.all([
     postService.countByAuthor(user.id),
     likeService.countByUser(user.id),
     bookmarkService.countByUser(user.id),
+    visitService.listByUser(user.id),
   ]);
 
   return (
@@ -151,6 +155,16 @@ export async function ProfileScreen() {
           icon={Bookmark}
           title={placeCount(savedTotal)}
           subtitle="Places you want to go"
+        />
+      </section>
+
+      <section className="mt-10 space-y-4">
+        <h2 className="font-serif text-2xl tracking-tight">Visited</h2>
+        <SummaryRow
+          href={VISITED_HREF}
+          icon={MapPinCheck}
+          title={placeCount(visited.length)}
+          subtitle="Places you’ve been"
         />
       </section>
     </div>

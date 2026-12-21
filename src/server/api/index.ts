@@ -4,6 +4,7 @@ import { bookmarks } from "@/server/bookmark/routes";
 import { likes } from "@/server/like/routes";
 import { posts } from "@/server/post/routes";
 import { user } from "@/server/user/routes";
+import { visits } from "@/server/visit/routes";
 
 /** Chained so the route types survive into AppType for the typed client. */
 const app = new Hono()
@@ -11,6 +12,7 @@ const app = new Hono()
   .route("/posts", posts)
   .route("/likes", likes)
   .route("/bookmarks", bookmarks)
+  .route("/visits", visits)
   .route("/user", user);
 
 app.onError(toResponse);
