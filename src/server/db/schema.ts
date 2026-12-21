@@ -210,3 +210,26 @@ export const locationBookmarks = pgTable(
   // Only ever read for one person at a time, so the key's own index is enough.
   (bookmark) => [primaryKey({ columns: [bookmark.userId, bookmark.locationId] })],
 ).enableRLS();
+
+/**
+ * A place someone has been. Kept per person and place, like a bookmark, so a
+ * trip, the map and a future stamp collection all read the same fact.
+ *
+ * Writing about a place counts as having been there without a row here: the
+ * service folds a person's posts in, so deleting a post never has to decide
+ * whether to take the visit with it.
+ */
+export const locationVisits = pgTable(
+  "location_visit",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    visitedAt: timestamp("visited_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  // Only ever read for one person at a time, so the key's own index is enough.
+  (visit) => [primaryKey({ columns: [visit.userId, visit.locationId] })],
+).enableRLS();

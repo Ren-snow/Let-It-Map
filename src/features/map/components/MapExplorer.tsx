@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Bookmark, Plus } from "lucide-react";
 import { AuthGatedLink } from "@/features/auth";
+import { visitState, type VisitState } from "@/features/visit";
 import { PlaceSearchBox } from "@/components/map/PlaceSearchBox";
 import type { MapPick } from "@/components/map/MapPicks";
 import { radius } from "@/components/ui/tokens";
@@ -19,12 +20,15 @@ export function MapExplorer({
   locations,
   isAuthenticated,
   savedIds: initialSavedIds,
+  visits,
   initialLocationId,
 }: {
   locations: LocationWithPosts[];
   isAuthenticated: boolean;
   /** Locations the viewer wants to go to. Empty when signed out. */
   savedIds: string[];
+  /** Places the viewer has been, marked or posted about. Empty when signed out. */
+  visits: { id: string; byPost: boolean }[];
   /** Opened and centred on arrival, as a link from the saved list asks. */
   initialLocationId?: string;
 }) {
@@ -45,6 +49,11 @@ export function MapExplorer({
   // in or out of the "Saved" filter at once.
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [savedOnly, setSavedOnly] = useState(false);
+  // Kept for the same reason: a place reopened in the sheet should remember
+  // the tap made on it a moment ago.
+  const [visitStates, setVisitStates] = useState(
+    () => new Map<string, VisitState>(visits.map((v) => [v.id, visitState(v)])),
+  );
 
   const sheet = useBottomSheet(viewportHeight, initialLocation ? "half" : "peek");
   const { fetchPlace, lookUpAddress } = usePlaceLookup();
@@ -94,6 +103,10 @@ export function MapExplorer({
         : await lookUpAddress(pick.point);
 
     if (place) selectPlace(place);
+  }
+
+  function handleVisitChange(locationId: string, state: VisitState) {
+    setVisitStates((current) => new Map(current).set(locationId, state));
   }
 
   function handleSavedChange(locationId: string, saved: boolean) {
@@ -199,6 +212,8 @@ export function MapExplorer({
         isAuthenticated={isAuthenticated}
         savedIds={savedIds}
         onSavedChange={handleSavedChange}
+        visitStates={visitStates}
+        onVisitChange={handleVisitChange}
         savedOnly={savedOnly}
         areaLocations={visibleLocations}
         areaPostCount={areaPostCount}

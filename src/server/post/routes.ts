@@ -13,6 +13,9 @@ function revalidatePost(id: string) {
   revalidatePath("/");
   revalidatePath("/posts");
   revalidatePath(`/posts/${id}`);
+  // Writing about a place counts as having been there.
+  revalidatePath("/me");
+  revalidatePath("/me/visited");
 }
 
 // Chained as one expression: defining these as separate statements would still

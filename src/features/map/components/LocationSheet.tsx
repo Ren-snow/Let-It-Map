@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { AuthGatedLink } from "@/features/auth";
 import { BookmarkButton } from "@/features/bookmark";
+import { VisitButton, type VisitState } from "@/features/visit";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { radius } from "@/components/ui/tokens";
@@ -39,6 +40,8 @@ export function LocationSheet({
   isAuthenticated,
   savedIds,
   onSavedChange,
+  visitStates,
+  onVisitChange,
   savedOnly,
   areaLocations,
   areaPostCount,
@@ -52,6 +55,8 @@ export function LocationSheet({
   isAuthenticated: boolean;
   savedIds: Set<string>;
   onSavedChange: (locationId: string, saved: boolean) => void;
+  visitStates: Map<string, VisitState>;
+  onVisitChange: (locationId: string, state: VisitState) => void;
   /** The map is showing saved places only, so an empty area says so. */
   savedOnly: boolean;
   areaLocations: LocationWithPosts[];
@@ -118,19 +123,36 @@ export function LocationSheet({
               </a>
             </div>
 
-            {/* Only a place with a row can be saved; one nobody has posted
-                about has no id to save yet. Keyed so a new place starts from
-                its own saved state rather than the last one's. */}
+            {/* Only a place with a row can be saved or marked; one nobody
+                has posted about has no id yet. Keyed so a new place starts
+                from its own state rather than the last one's. */}
             {selection?.kind === "saved" && (
-              <BookmarkButton
-                key={selection.location.id}
-                locationId={selection.location.id}
-                initialSaved={savedIds.has(selection.location.id)}
-                isAuthenticated={isAuthenticated}
-                signInReturnTo={`/?place=${selection.location.id}`}
-                onChange={(saved) => onSavedChange(selection.location.id, saved)}
-                className="mt-2 w-full"
-              />
+              <div className="mt-2 flex gap-2">
+                <BookmarkButton
+                  key={`saved-${selection.location.id}`}
+                  locationId={selection.location.id}
+                  initialSaved={savedIds.has(selection.location.id)}
+                  isAuthenticated={isAuthenticated}
+                  signInReturnTo={`/?place=${selection.location.id}`}
+                  onChange={(saved) =>
+                    onSavedChange(selection.location.id, saved)
+                  }
+                  className="flex-1"
+                />
+                <VisitButton
+                  key={`visit-${selection.location.id}`}
+                  locationId={selection.location.id}
+                  initialState={
+                    visitStates.get(selection.location.id) ?? "none"
+                  }
+                  isAuthenticated={isAuthenticated}
+                  signInReturnTo={`/?place=${selection.location.id}`}
+                  onChange={(state) =>
+                    onVisitChange(selection.location.id, state)
+                  }
+                  className="flex-1"
+                />
+              </div>
             )}
 
             {/* Street View — only worth rendering once the sheet is open enough */}
