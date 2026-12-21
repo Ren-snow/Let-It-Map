@@ -5,8 +5,10 @@ import { auth } from "@/lib/auth";
 import * as postService from "@/server/post/service";
 import * as bookmarkService from "@/server/bookmark/service";
 import * as visitService from "@/server/visit/service";
+import * as tripService from "@/server/trip/service";
 import { BookmarkButton } from "@/features/bookmark";
 import { VisitButton, visitState } from "@/features/visit";
+import { AddToTripButton } from "@/features/trip-picker";
 import { MapProvider } from "@/components/map/MapProvider";
 import { LocationMiniMap } from "@/components/map/LocationMiniMap";
 import { Avatar } from "@/components/ui/Avatar";
@@ -32,12 +34,13 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
   if (!post) notFound();
 
   const isAuthor = viewerId === post.user.id;
-  const [isSaved, visit] = viewerId
+  const [isSaved, visit, trips] = viewerId
     ? await Promise.all([
         bookmarkService.isSaved(viewerId, post.location.id),
         visitService.find(viewerId, post.location.id),
+        tripService.listByUser(viewerId),
       ])
-    : [false, null];
+    : [false, null, []];
 
   return (
     <article className={`${page.container} ${page.narrow}`}>
@@ -149,12 +152,23 @@ export async function PostDetailScreen({ params }: PostDetailScreenProps) {
             isAuthenticated={!!viewerId}
             signInReturnTo={`/posts/${post.id}`}
           />
+          <AddToTripButton
+            place={{
+              placeId: post.location.placeId,
+              name: post.location.name,
+              address: post.location.address,
+              latitude: post.location.latitude,
+              longitude: post.location.longitude,
+            }}
+            trips={trips.map(({ id, title, stopCount }) => ({ id, title, stopCount }))}
+            isAuthenticated={!!viewerId}
+            signInReturnTo={`/posts/${post.id}`}
+          />
           <Link
             href={`/?place=${post.location.id}`}
             className={buttonClass({
               variant: "outline",
               size: "sm",
-              className: "col-span-2",
             })}
           >
             <MapIcon className="h-4 w-4" />

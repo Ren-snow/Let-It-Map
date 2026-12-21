@@ -3,6 +3,7 @@ import { toResponse } from "./errors";
 import { bookmarks } from "@/server/bookmark/routes";
 import { likes } from "@/server/like/routes";
 import { posts } from "@/server/post/routes";
+import { trips } from "@/server/trip/routes";
 import { user } from "@/server/user/routes";
 import { visits } from "@/server/visit/routes";
 
@@ -13,6 +14,7 @@ const app = new Hono()
   .route("/likes", likes)
   .route("/bookmarks", bookmarks)
   .route("/visits", visits)
+  .route("/trips", trips)
   .route("/user", user);
 
 app.onError(toResponse);

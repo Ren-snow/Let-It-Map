@@ -11,6 +11,7 @@ import {
 import { AuthGatedLink } from "@/features/auth";
 import { BookmarkButton } from "@/features/bookmark";
 import { VisitButton, type VisitState } from "@/features/visit";
+import { AddToTripButton, type TripChoice } from "@/features/trip-picker";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { radius } from "@/components/ui/tokens";
@@ -42,6 +43,7 @@ export function LocationSheet({
   onSavedChange,
   visitStates,
   onVisitChange,
+  trips,
   savedOnly,
   areaLocations,
   areaPostCount,
@@ -57,6 +59,7 @@ export function LocationSheet({
   onSavedChange: (locationId: string, saved: boolean) => void;
   visitStates: Map<string, VisitState>;
   onVisitChange: (locationId: string, state: VisitState) => void;
+  trips: TripChoice[];
   /** The map is showing saved places only, so an empty area says so. */
   savedOnly: boolean;
   areaLocations: LocationWithPosts[];
@@ -90,7 +93,44 @@ export function LocationSheet({
 
         {place ? (
           <div className="mt-3">
-            <h2 className="font-serif text-xl leading-tight">{place.name}</h2>
+            <div className="flex items-start gap-3">
+              <h2 className="min-w-0 flex-1 font-serif text-xl leading-tight">
+                {place.name}
+              </h2>
+              {/* Whether you want to go and whether you have been describe the
+                  place, so they sit by its name as toggles rather than among
+                  the things to do. Only a place with a row has either; one
+                  nobody has posted about has no id yet. Pressing one must not
+                  also start a drag of the sheet they sit on. Keyed so a new
+                  place starts from its own state rather than the last one's. */}
+              {selection?.kind === "saved" && (
+                <div
+                  className="flex shrink-0 gap-2"
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
+                  <BookmarkButton
+                    key={`saved-${selection.location.id}`}
+                    appearance="icon"
+                    locationId={selection.location.id}
+                    initialSaved={savedIds.has(selection.location.id)}
+                    isAuthenticated={isAuthenticated}
+                    signInReturnTo={`/?place=${selection.location.id}`}
+                    onChange={(saved) => onSavedChange(selection.location.id, saved)}
+                  />
+                  <VisitButton
+                    key={`visit-${selection.location.id}`}
+                    appearance="icon"
+                    locationId={selection.location.id}
+                    initialState={visitStates.get(selection.location.id) ?? "none"}
+                    isAuthenticated={isAuthenticated}
+                    signInReturnTo={`/?place=${selection.location.id}`}
+                    onChange={(state) => onVisitChange(selection.location.id, state)}
+                  />
+                </div>
+              )}
+            </div>
+            {/* Below the toggles rather than beside them, so a widened
+                "Visited" never costs the address its width. */}
             <p className="mt-1 truncate text-sm text-muted">{place.address}</p>
           </div>
         ) : (
@@ -112,6 +152,26 @@ export function LocationSheet({
                 <PenLine className="h-4 w-4" />
                 {posts.length > 0 ? "Post here" : "Be the first"}
               </AuthGatedLink>
+              {/* Any place can join a trip, posted about or not. Keyed so the
+                  dialog never opens on the previous place. */}
+              <AddToTripButton
+                key={place.placeId}
+                place={{
+                  placeId: place.placeId,
+                  name: place.name,
+                  address: place.address,
+                  latitude: place.lat,
+                  longitude: place.lng,
+                }}
+                trips={trips}
+                isAuthenticated={isAuthenticated}
+                signInReturnTo={
+                  selection?.kind === "saved"
+                    ? `/?place=${selection.location.id}`
+                    : "/"
+                }
+                className="flex-1"
+              />
               <a
                 href={directionsUrl(place.lat, place.lng)}
                 target="_blank"
@@ -123,37 +183,6 @@ export function LocationSheet({
               </a>
             </div>
 
-            {/* Only a place with a row can be saved or marked; one nobody
-                has posted about has no id yet. Keyed so a new place starts
-                from its own state rather than the last one's. */}
-            {selection?.kind === "saved" && (
-              <div className="mt-2 flex gap-2">
-                <BookmarkButton
-                  key={`saved-${selection.location.id}`}
-                  locationId={selection.location.id}
-                  initialSaved={savedIds.has(selection.location.id)}
-                  isAuthenticated={isAuthenticated}
-                  signInReturnTo={`/?place=${selection.location.id}`}
-                  onChange={(saved) =>
-                    onSavedChange(selection.location.id, saved)
-                  }
-                  className="flex-1"
-                />
-                <VisitButton
-                  key={`visit-${selection.location.id}`}
-                  locationId={selection.location.id}
-                  initialState={
-                    visitStates.get(selection.location.id) ?? "none"
-                  }
-                  isAuthenticated={isAuthenticated}
-                  signInReturnTo={`/?place=${selection.location.id}`}
-                  onChange={(state) =>
-                    onVisitChange(selection.location.id, state)
-                  }
-                  className="flex-1"
-                />
-              </div>
-            )}
 
             {/* Street View — only worth rendering once the sheet is open enough */}
             {snap !== "peek" && (

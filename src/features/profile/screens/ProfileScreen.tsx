@@ -8,6 +8,7 @@ import {
   MapPinCheck,
   Pencil,
   PlusIcon,
+  Route,
   type LucideIcon,
 } from "lucide-react";
 import { auth } from "@/lib/auth";
@@ -15,6 +16,7 @@ import * as postService from "@/server/post/service";
 import * as likeService from "@/server/like/service";
 import * as bookmarkService from "@/server/bookmark/service";
 import * as visitService from "@/server/visit/service";
+import * as tripService from "@/server/trip/service";
 import { SignInButton, SignOutButton } from "@/features/auth";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonClass } from "@/components/ui/Button";
@@ -28,6 +30,7 @@ const MY_POSTS_HREF = "/posts?tab=mine";
 const LIKED_HREF = "/posts?tab=liked";
 const SAVED_HREF = "/me/saved";
 const VISITED_HREF = "/me/visited";
+const TRIPS_HREF = "/me/trips";
 const EDIT_HREF = "/me/edit";
 
 /** One count that opens the list it counts. */
@@ -82,11 +85,12 @@ export async function ProfileScreen() {
     );
   }
 
-  const [total, likedTotal, savedTotal, visited] = await Promise.all([
+  const [total, likedTotal, savedTotal, visited, trips] = await Promise.all([
     postService.countByAuthor(user.id),
     likeService.countByUser(user.id),
     bookmarkService.countByUser(user.id),
     visitService.listByUser(user.id),
+    tripService.listByUser(user.id),
   ]);
 
   return (
@@ -138,6 +142,16 @@ export async function ProfileScreen() {
             subtitle="See everything you’ve shared"
           />
         )}
+      </section>
+
+      <section className="mt-10 space-y-4">
+        <h2 className="font-serif text-2xl tracking-tight">Trips</h2>
+        <SummaryRow
+          href={TRIPS_HREF}
+          icon={Route}
+          title={trips.length === 1 ? "1 trip" : `${trips.length} trips`}
+          subtitle="Plan the places you want to see, day by day"
+        />
       </section>
 
       {/* Always shown, even at zero: the row is also where you learn the

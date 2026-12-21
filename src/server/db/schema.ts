@@ -233,3 +233,54 @@ export const locationVisits = pgTable(
   // Only ever read for one person at a time, so the key's own index is enough.
   (visit) => [primaryKey({ columns: [visit.userId, visit.locationId] })],
 ).enableRLS();
+
+// ============================================================
+// Trips
+// ============================================================
+
+/**
+ * A plan for a pilgrimage: places in order, split into days. Private to its
+ * owner for now; `visibility` is here so sharing needs no migration of rows.
+ */
+export const trips = pgTable("trip", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description"),
+  visibility: text("visibility")
+    .$type<"private" | "public">()
+    .default("private")
+    .notNull(),
+  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+}).enableRLS();
+
+/**
+ * One place on one day of a trip. A row per visit rather than per place, so
+ * the same pub can open day one and close day three.
+ *
+ * The whole list is rewritten on every save, which is why there is no unique
+ * key on the position: renumbering in place would trip over it mid-update.
+ */
+export const tripStops = pgTable(
+  "trip_stop",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tripId: uuid("trip_id")
+      .notNull()
+      .references(() => trips.id, { onDelete: "cascade" }),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    /** 1-based. A day exists while it has a stop. */
+    day: integer("day").notNull(),
+    /** Order within the day, from 0. */
+    position: integer("position").notNull(),
+    stayMinutes: integer("stay_minutes"),
+    /** How to get here, what to look for — whatever the planner wants to remember. */
+    note: text("note"),
+  },
+  (stop) => [index("trip_stop_trip_id_idx").on(stop.tripId, stop.day, stop.position)],
+).enableRLS();
