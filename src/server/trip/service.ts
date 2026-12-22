@@ -1,15 +1,28 @@
 import { dbClient, withTransaction } from "@/server/transaction";
-import { ForbiddenError, InvalidInputError } from "@/server/errors";
+import { ForbiddenError, InvalidInputError, NotFoundError } from "@/server/errors";
 import * as locationService from "@/server/location/service";
 import { MAX_TRIP_STOPS } from "@/server/schema/trip";
 import type {
   AddStopInput,
   CreateTripInput,
   ReplaceStopsInput,
+  TripVisibility,
   UpdateTripInput,
 } from "@/server/schema/trip";
+import type { PaginatedResult } from "@/types/common";
 import * as tripRepo from "./repository";
-import type { TripDetail, TripSummary } from "./types";
+import type { PublicTripSummary, TripDetail, TripSummary } from "./types";
+
+/** How many place names a list card shows before it trails off. */
+const PREVIEW_PLACES = 3;
+
+/** Who may look at a trip: anyone once it is shared, its owner always. */
+function canSee(
+  trip: { userId: string; visibility: TripVisibility },
+  viewerId: string | undefined,
+) {
+  return trip.visibility === "public" || trip.userId === viewerId;
+}
 
 const NOT_YOURS = "That trip does not exist, or is not yours to change";
 
@@ -79,7 +92,6 @@ export async function replaceStops(
         locationId,
         day,
         position,
-        stayMinutes: stop.stayMinutes,
         note: stop.note,
       });
     }
@@ -112,7 +124,6 @@ export async function addStop(
       locationId,
       day,
       position,
-      stayMinutes: null,
       note: null,
     });
 
@@ -120,22 +131,101 @@ export async function addStop(
   });
 }
 
+export async function setVisibility(
+  userId: string,
+  tripId: string,
+  visibility: TripVisibility,
+): Promise<{ id: string }> {
+  const updated = await tripRepo.setVisibilityOwned(dbClient, {
+    id: tripId,
+    userId,
+    visibility,
+  });
+  if (!updated) throw new ForbiddenError(NOT_YOURS);
+  return updated;
+}
+
+/**
+ * Copies a trip into the viewer's own, private, to change as they like. A
+ * trip they cannot see cannot be copied, and says so as not existing — the
+ * same answer a private trip gives anyone else.
+ */
+export async function fork(
+  userId: string,
+  tripId: string,
+): Promise<{ id: string }> {
+  return withTransaction(async (tx) => {
+    const found = await tripRepo.find(tx, tripId);
+    if (!found || !canSee(found.trip, userId)) {
+      throw new NotFoundError("That trip does not exist");
+    }
+
+    const copy = await tripRepo.insert(tx, {
+      userId,
+      title: found.trip.title,
+      description: found.trip.description,
+      forkedFromId: found.trip.id,
+    });
+    const stops = await tripRepo.findStopRows(tx, tripId);
+    await tripRepo.replaceStops(tx, copy.id, stops);
+    return copy;
+  });
+}
+
 export async function listByUser(userId: string): Promise<TripSummary[]> {
   return tripRepo.findByUser(dbClient, userId);
 }
 
+export async function listPublic({
+  page = 1,
+  pageSize = 20,
+}: {
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedResult<PublicTripSummary>> {
+  const [rows, total] = await Promise.all([
+    tripRepo.findPublic(dbClient, {
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+    }),
+    tripRepo.countPublic(dbClient),
+  ]);
+  const names = await tripRepo.findPlaceNames(
+    dbClient,
+    rows.map((row) => row.id),
+  );
+
+  return {
+    data: rows.map((row) => ({
+      ...row,
+      placeNames: (names.get(row.id) ?? []).slice(0, PREVIEW_PLACES),
+    })),
+    total,
+    page,
+    totalPages: Math.ceil(total / pageSize),
+  };
+}
+
 /**
- * A trip with its stops, for whoever may see it. Private trips are their
- * owner's alone, and to anyone else they do not exist.
+ * A trip with its stops, for whoever may see it. A private trip is its
+ * owner's alone, and to anyone else it does not exist. Where it was copied
+ * from is shown only while the viewer could still open that trip too.
  */
 export async function get(
   tripId: string,
   viewerId: string | undefined,
 ): Promise<TripDetail | null> {
-  const trip = await tripRepo.find(dbClient, tripId);
-  if (!trip) return null;
-  if (trip.visibility !== "public" && trip.userId !== viewerId) return null;
+  const found = await tripRepo.find(dbClient, tripId);
+  if (!found || !canSee(found.trip, viewerId)) return null;
 
   const stops = await tripRepo.findStops(dbClient, tripId);
-  return { ...trip, stops };
+  const source = found.forkedFrom;
+  return {
+    ...found.trip,
+    forkedFrom:
+      source && canSee(source, viewerId)
+        ? { id: source.id, title: source.title, authorName: source.authorName }
+        : null,
+    stops,
+  };
 }

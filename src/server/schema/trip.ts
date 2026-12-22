@@ -33,7 +33,6 @@ const day = z.number().int().min(1).max(MAX_TRIP_DAYS);
 const stopInput = z.object({
   location: locationInput,
   day,
-  stayMinutes: z.number().int().min(0).max(24 * 60).nullable().default(null),
   note: z
     .string()
     .trim()
@@ -56,6 +55,11 @@ export const addStopInput = z.object({
   day: day.optional(),
 });
 
+export const tripVisibility = z.enum(["private", "public"]);
+
+export const setVisibilityInput = z.object({ visibility: tripVisibility });
+
+export type TripVisibility = z.infer<typeof tripVisibility>;
 export type CreateTripInput = z.infer<typeof createTripInput>;
 export type UpdateTripInput = z.infer<typeof updateTripInput>;
 export type ReplaceStopsInput = z.infer<typeof replaceStopsInput>;

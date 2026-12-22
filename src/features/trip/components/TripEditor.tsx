@@ -32,7 +32,6 @@ import { MAX_TRIP_DAYS, MAX_TRIP_STOPS } from "@/server/schema/trip";
 import type { LocationInput } from "@/server/schema/location";
 import type { TripStop } from "@/server/trip/types";
 import type { PlaceDetails } from "@/types/common";
-import { STAY_OPTIONS, stayLabel } from "../routeLinks";
 
 /** Long enough to type a note without a save per keystroke. */
 const SAVE_DELAY_MS = 700;
@@ -42,7 +41,6 @@ type StopRow = {
   kind: "stop";
   key: string;
   place: LocationInput;
-  stayMinutes: number | null;
   note: string | null;
   isNoteOpen: boolean;
 };
@@ -75,7 +73,6 @@ function initialRows(stops: TripStop[]): Row[] {
         latitude: stop.location.latitude,
         longitude: stop.location.longitude,
       },
-      stayMinutes: stop.stayMinutes,
       note: stop.note,
       isNoteOpen: false,
     });
@@ -93,7 +90,6 @@ function toStops(rows: Row[]) {
       stops.push({
         location: row.place,
         day,
-        stayMinutes: row.stayMinutes,
         note: row.note,
       });
     }
@@ -201,25 +197,8 @@ function SortableStop({
         </button>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-2 pl-14">
-        <select
-          aria-label={`Time at ${row.place.name}`}
-          value={row.stayMinutes ?? ""}
-          onChange={(e) =>
-            onChange({
-              stayMinutes: e.target.value === "" ? null : Number(e.target.value),
-            })
-          }
-          className={`border border-border bg-background px-2 py-1 text-xs ${radius.control}`}
-        >
-          <option value="">How long?</option>
-          {STAY_OPTIONS.map((minutes) => (
-            <option key={minutes} value={minutes}>
-              {stayLabel(minutes)}
-            </option>
-          ))}
-        </select>
-        {!row.isNoteOpen && !row.note && (
+      {!row.isNoteOpen && !row.note && (
+        <div className="mt-1 pl-14">
           <button
             type="button"
             onClick={() => onChange({ isNoteOpen: true }, false)}
@@ -228,8 +207,8 @@ function SortableStop({
             <StickyNote className="h-3.5 w-3.5" />
             Add note
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {(row.isNoteOpen || row.note) && (
         <textarea
@@ -399,7 +378,6 @@ export function TripEditor({
         latitude: place.lat,
         longitude: place.lng,
       },
-      stayMinutes: null,
       note: null,
       isNoteOpen: false,
     };
