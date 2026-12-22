@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Map, LayoutList, User } from "lucide-react";
+import { Map, LayoutList, Route, User } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { radius } from "@/components/ui/tokens";
 
@@ -23,11 +23,17 @@ const TABS: Tab[] = [
     isActive: (p) => p.startsWith("/posts"),
   },
   {
+    href: "/trips",
+    label: "Trips",
+    icon: Route,
+    // Your own trips live under /me but belong to this tab.
+    isActive: (p) => p.startsWith("/trips") || p.startsWith("/me/trips"),
+  },
+  {
     href: "/me",
     label: "Profile",
     icon: User,
-    // Trips are reached from the profile, so they keep it lit.
-    isActive: (p) => p.startsWith("/me") || p.startsWith("/trips"),
+    isActive: (p) => p.startsWith("/me") && !p.startsWith("/me/trips"),
   },
 ];
 

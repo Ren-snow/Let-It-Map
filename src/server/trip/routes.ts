@@ -6,15 +6,17 @@ import {
   addStopInput,
   createTripInput,
   replaceStopsInput,
+  setVisibilityInput,
   updateTripInput,
 } from "@/server/schema/trip";
 import { authRequired, type AuthEnv } from "@/server/api/middleware/auth";
 import * as tripService from "./service";
 
-/** The owner's list, the profile count and the trip's own page. */
+/** The owner's list, the profile count, the shared list and the trip's own page. */
 function revalidateTrip(id: string) {
   revalidatePath("/me");
   revalidatePath("/me/trips");
+  revalidatePath("/trips");
   revalidatePath(`/trips/${id}`);
 }
 
@@ -81,6 +83,30 @@ export const trips = new Hono<AuthEnv>()
       return c.json(trip);
     },
   )
+  .put(
+    "/:id/visibility",
+    authRequired,
+    tripId,
+    zValidator("json", setVisibilityInput, (result, c) => {
+      if (!result.success) {
+        return c.json({ error: result.error.issues[0].message }, 400);
+      }
+    }),
+    async (c) => {
+      const trip = await tripService.setVisibility(
+        c.get("userId"),
+        c.req.valid("param").id,
+        c.req.valid("json").visibility,
+      );
+      revalidateTrip(trip.id);
+      return c.json(trip);
+    },
+  )
+  .post("/:id/fork", authRequired, tripId, async (c) => {
+    const copy = await tripService.fork(c.get("userId"), c.req.valid("param").id);
+    revalidateTrip(copy.id);
+    return c.json(copy, 201);
+  })
   .post(
     "/:id/stops",
     authRequired,

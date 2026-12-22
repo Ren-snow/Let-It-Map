@@ -1,18 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Clock, ExternalLink, Pencil, Route } from "lucide-react";
+import { ArrowLeft, ExternalLink, Pencil, Route } from "lucide-react";
 import { auth } from "@/lib/auth";
 import * as tripService from "@/server/trip/service";
 import * as visitService from "@/server/visit/service";
 import { VisitButton, visitState } from "@/features/visit";
 import { MapProvider } from "@/components/map/MapProvider";
+import { Avatar } from "@/components/ui/Avatar";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { page, radius } from "@/components/ui/tokens";
 import { placeCount } from "@/lib/format";
 import type { TripStop } from "@/server/trip/types";
 import { TripMap } from "../components/TripMap";
-import { dayCount, dayRouteLinks, stayLabel } from "../routeLinks";
+import { ForkTripButton } from "../components/ForkTripButton";
+import { VisibilityToggle } from "../components/VisibilityToggle";
+import { dayCount, dayRouteLinks } from "../routeLinks";
 
 export type TripDetailScreenProps = {
   params: Promise<{ id: string }>;
@@ -29,6 +32,7 @@ function groupByDay(stops: TripStop[]) {
 /**
  * A trip to follow on the day: the map, then each day's places in order with
  * a link that walks them in Google Maps, and a tick for each one you reach.
+ * Its owner can share it from here; anyone else can copy it.
  */
 export async function TripDetailScreen({ params }: TripDetailScreenProps) {
   const [{ id }, session] = await Promise.all([params, auth()]);
@@ -49,13 +53,13 @@ export async function TripDetailScreen({ params }: TripDetailScreenProps) {
     <div className={`${page.container} ${page.narrow}`}>
       <div className="flex items-center justify-between gap-4">
         <Link
-          href="/me/trips"
+          href={isOwner ? "/me/trips" : "/trips"}
           className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Trips
+          {isOwner ? "Your trips" : "Trips"}
         </Link>
-        {isOwner && (
+        {isOwner ? (
           <Link
             href={`/trips/${trip.id}/edit`}
             className={buttonClass({ variant: "outline", size: "sm" })}
@@ -63,10 +67,30 @@ export async function TripDetailScreen({ params }: TripDetailScreenProps) {
             <Pencil className="h-4 w-4" />
             Edit
           </Link>
+        ) : (
+          <ForkTripButton tripId={trip.id} isAuthenticated={!!viewerId} />
         )}
       </div>
 
       <h1 className="mt-6 font-serif text-3xl tracking-tight">{trip.title}</h1>
+      {!isOwner && (
+        <div className="mt-3 flex items-center gap-2 text-sm text-muted">
+          <Avatar name={trip.author.name} image={trip.author.image} />
+          <span>by {trip.author.name ?? "Anonymous"}</span>
+        </div>
+      )}
+      {trip.forkedFrom && (
+        <p className="mt-2 text-sm text-muted">
+          Copied from{" "}
+          <Link
+            href={`/trips/${trip.forkedFrom.id}`}
+            className="text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-accent"
+          >
+            {trip.forkedFrom.title}
+          </Link>
+          {trip.forkedFrom.authorName && ` by ${trip.forkedFrom.authorName}`}
+        </p>
+      )}
       {trip.stops.length > 0 && (
         <p className="mt-2 text-sm text-muted">
           {placeCount(trip.stops.length)} · {dayCount(days.length)}
@@ -74,6 +98,11 @@ export async function TripDetailScreen({ params }: TripDetailScreenProps) {
       )}
       {trip.description && (
         <p className="mt-4 whitespace-pre-line text-foreground">{trip.description}</p>
+      )}
+      {isOwner && (
+        <div className="mt-6">
+          <VisibilityToggle tripId={trip.id} initialVisibility={trip.visibility} />
+        </div>
       )}
 
       {trip.stops.length === 0 ? (
@@ -163,12 +192,6 @@ export async function TripDetailScreen({ params }: TripDetailScreenProps) {
                           {stop.location.address !== stop.location.name && (
                             <p className="truncate text-sm text-muted">
                               {stop.location.address}
-                            </p>
-                          )}
-                          {stop.stayMinutes !== null && (
-                            <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted">
-                              <Clock className="h-3.5 w-3.5" />
-                              {stayLabel(stop.stayMinutes)}
                             </p>
                           )}
                           {stop.note && (

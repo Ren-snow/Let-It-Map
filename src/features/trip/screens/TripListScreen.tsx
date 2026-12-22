@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, LogIn, Route } from "lucide-react";
+import { ArrowLeft, ChevronRight, Globe, LogIn, Route } from "lucide-react";
 import { auth } from "@/lib/auth";
 import * as tripService from "@/server/trip/service";
 import { SignInButton } from "@/features/auth";
@@ -18,15 +18,15 @@ export async function TripListScreen() {
   return (
     <div className={`${page.container} ${page.narrow}`}>
       <Link
-        href="/me"
+        href="/trips"
         className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
-        Profile
+        Shared trips
       </Link>
 
       <div className="mt-6 flex items-center justify-between gap-4">
-        <h1 className="font-serif text-3xl tracking-tight">Trips</h1>
+        <h1 className="font-serif text-3xl tracking-tight">Your trips</h1>
         {userId && trips.length > 0 && <NewTripButton />}
       </div>
 
@@ -58,7 +58,15 @@ export async function TripListScreen() {
                     <Route className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{trip.title}</p>
+                    <p className="flex items-center gap-1.5 font-medium">
+                      <span className="truncate">{trip.title}</span>
+                      {trip.visibility === "public" && (
+                        <Globe
+                          className="h-3.5 w-3.5 shrink-0 text-secondary"
+                          aria-label="Shared"
+                        />
+                      )}
+                    </p>
                     <p className="mt-0.5 text-sm text-muted">
                       {trip.stopCount === 0
                         ? "No places yet"

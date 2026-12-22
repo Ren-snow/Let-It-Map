@@ -7,6 +7,7 @@ import {
   numeric,
   primaryKey,
   index,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "@auth/core/adapters";
 
@@ -239,8 +240,9 @@ export const locationVisits = pgTable(
 // ============================================================
 
 /**
- * A plan for a pilgrimage: places in order, split into days. Private to its
- * owner for now; `visibility` is here so sharing needs no migration of rows.
+ * A plan for a pilgrimage: places in order, split into days. Private until
+ * its owner shares it; a shared trip can be copied, and the copy remembers
+ * where it came from.
  */
 export const trips = pgTable("trip", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -253,6 +255,15 @@ export const trips = pgTable("trip", {
     .$type<"private" | "public">()
     .default("private")
     .notNull(),
+  /** When it was last shared, which orders the public list. Null while private. */
+  publishedAt: timestamp("published_at", { mode: "date" }),
+  /**
+   * The shared trip this one was copied from. Set null rather than cascade:
+   * deleting your plan must never delete the copies other people made of it.
+   */
+  forkedFromId: uuid("forked_from_id").references((): AnyPgColumn => trips.id, {
+    onDelete: "set null",
+  }),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
 }).enableRLS();
@@ -278,7 +289,6 @@ export const tripStops = pgTable(
     day: integer("day").notNull(),
     /** Order within the day, from 0. */
     position: integer("position").notNull(),
-    stayMinutes: integer("stay_minutes"),
     /** How to get here, what to look for — whatever the planner wants to remember. */
     note: text("note"),
   },

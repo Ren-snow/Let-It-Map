@@ -5,6 +5,10 @@
  */
 export { TripListScreen } from "./screens/TripListScreen";
 export {
+  SharedTripsScreen,
+  type SharedTripsScreenProps,
+} from "./screens/SharedTripsScreen";
+export {
   TripDetailScreen,
   type TripDetailScreenProps,
 } from "./screens/TripDetailScreen";

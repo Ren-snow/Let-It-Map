@@ -1,11 +1,22 @@
-import { and, asc, count, countDistinct, desc, eq, max } from "drizzle-orm";
-import { locations, trips, tripStops } from "@/server/db/schema";
+import { and, asc, count, countDistinct, desc, eq, inArray, max } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { locations, trips, tripStops, users } from "@/server/db/schema";
 import type { DbClient } from "@/server/transaction";
-import type { TripDetail, TripStop, TripSummary } from "./types";
+import type {
+  PublicTripSummary,
+  TripDetail,
+  TripStop,
+  TripSummary,
+} from "./types";
 
 export async function insert(
   dbc: DbClient,
-  values: { userId: string; title: string },
+  values: {
+    userId: string;
+    title: string;
+    description?: string | null;
+    forkedFromId?: string;
+  },
 ): Promise<{ id: string }> {
   const [row] = await dbc
     .insert(trips)
@@ -66,6 +77,7 @@ export async function findByUser(
     .select({
       id: trips.id,
       title: trips.title,
+      visibility: trips.visibility,
       stopCount: count(tripStops.id),
       dayCount: countDistinct(tripStops.day),
       updatedAt: trips.updatedAt,
@@ -77,10 +89,30 @@ export async function findByUser(
     .orderBy(desc(trips.updatedAt), desc(trips.id));
 }
 
-export async function find(
+/** Sharing stamps the moment; making it private again clears it. */
+export async function setVisibilityOwned(
   dbc: DbClient,
-  id: string,
-): Promise<Omit<TripDetail, "stops"> | null> {
+  params: { id: string; userId: string; visibility: "private" | "public" },
+): Promise<{ id: string } | null> {
+  const [row] = await dbc
+    .update(trips)
+    .set({
+      visibility: params.visibility,
+      publishedAt: params.visibility === "public" ? new Date() : null,
+    })
+    .where(and(eq(trips.id, params.id), eq(trips.userId, params.userId)))
+    .returning({ id: trips.id });
+  return row ?? null;
+}
+
+const source = alias(trips, "source");
+const sourceAuthor = alias(users, "source_author");
+
+/**
+ * The trip, its author, and the trip it was copied from with that trip's
+ * visibility — whether the viewer may see the source is the service's call.
+ */
+export async function find(dbc: DbClient, id: string) {
   const [row] = await dbc
     .select({
       id: trips.id,
@@ -88,12 +120,126 @@ export async function find(
       title: trips.title,
       description: trips.description,
       visibility: trips.visibility,
+      publishedAt: trips.publishedAt,
       updatedAt: trips.updatedAt,
+      authorName: users.name,
+      authorImage: users.image,
+      sourceId: source.id,
+      sourceTitle: source.title,
+      sourceUserId: source.userId,
+      sourceVisibility: source.visibility,
+      sourceAuthorName: sourceAuthor.name,
     })
     .from(trips)
+    .innerJoin(users, eq(trips.userId, users.id))
+    .leftJoin(source, eq(trips.forkedFromId, source.id))
+    .leftJoin(sourceAuthor, eq(source.userId, sourceAuthor.id))
     .where(eq(trips.id, id))
     .limit(1);
-  return row ?? null;
+  if (!row) return null;
+
+  const trip: Omit<TripDetail, "stops" | "forkedFrom"> = {
+    id: row.id,
+    userId: row.userId,
+    title: row.title,
+    description: row.description,
+    visibility: row.visibility,
+    publishedAt: row.publishedAt,
+    updatedAt: row.updatedAt,
+    author: { id: row.userId, name: row.authorName, image: row.authorImage },
+  };
+  const forkedFrom = row.sourceId
+    ? {
+        id: row.sourceId,
+        title: row.sourceTitle!,
+        userId: row.sourceUserId!,
+        visibility: row.sourceVisibility!,
+        authorName: row.sourceAuthorName,
+      }
+    : null;
+  return { trip, forkedFrom };
+}
+
+/** Shared trips, most recently shared first. */
+export async function findPublic(
+  dbc: DbClient,
+  params: { limit: number; offset: number },
+): Promise<Omit<PublicTripSummary, "placeNames">[]> {
+  const rows = await dbc
+    .select({
+      id: trips.id,
+      title: trips.title,
+      stopCount: count(tripStops.id),
+      dayCount: countDistinct(tripStops.day),
+      publishedAt: trips.publishedAt,
+      authorId: users.id,
+      authorName: users.name,
+      authorImage: users.image,
+    })
+    .from(trips)
+    .innerJoin(users, eq(trips.userId, users.id))
+    .leftJoin(tripStops, eq(tripStops.tripId, trips.id))
+    .where(eq(trips.visibility, "public"))
+    .groupBy(trips.id, users.id)
+    .orderBy(desc(trips.publishedAt), desc(trips.id))
+    .limit(params.limit)
+    .offset(params.offset);
+
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    stopCount: row.stopCount,
+    dayCount: row.dayCount,
+    // Shared rows always carry the stamp; the column is nullable for private ones.
+    publishedAt: row.publishedAt!,
+    author: { id: row.authorId, name: row.authorName, image: row.authorImage },
+  }));
+}
+
+export async function countPublic(dbc: DbClient): Promise<number> {
+  const [row] = await dbc
+    .select({ total: count() })
+    .from(trips)
+    .where(eq(trips.visibility, "public"));
+  return row.total;
+}
+
+/**
+ * Place names in route order for several trips at once, beside the list
+ * query rather than joined into it, so LIMIT keeps counting trips.
+ */
+export async function findPlaceNames(
+  dbc: DbClient,
+  tripIds: string[],
+): Promise<Map<string, string[]>> {
+  const names = new Map<string, string[]>();
+  if (tripIds.length === 0) return names;
+
+  const rows = await dbc
+    .select({ tripId: tripStops.tripId, name: locations.name })
+    .from(tripStops)
+    .innerJoin(locations, eq(tripStops.locationId, locations.id))
+    .where(inArray(tripStops.tripId, tripIds))
+    .orderBy(asc(tripStops.tripId), asc(tripStops.day), asc(tripStops.position));
+
+  for (const row of rows) {
+    names.set(row.tripId, [...(names.get(row.tripId) ?? []), row.name]);
+  }
+  return names;
+}
+
+/** A trip's stops as rows, ready to write into another trip. */
+export async function findStopRows(dbc: DbClient, tripId: string) {
+  return dbc
+    .select({
+      locationId: tripStops.locationId,
+      day: tripStops.day,
+      position: tripStops.position,
+      note: tripStops.note,
+    })
+    .from(tripStops)
+    .where(eq(tripStops.tripId, tripId))
+    .orderBy(asc(tripStops.day), asc(tripStops.position));
 }
 
 export async function findStops(
@@ -105,7 +251,6 @@ export async function findStops(
       id: tripStops.id,
       day: tripStops.day,
       position: tripStops.position,
-      stayMinutes: tripStops.stayMinutes,
       note: tripStops.note,
       locationId: locations.id,
       placeId: locations.placeId,
@@ -123,7 +268,6 @@ export async function findStops(
     id: row.id,
     day: row.day,
     position: row.position,
-    stayMinutes: row.stayMinutes,
     note: row.note,
     location: {
       id: row.locationId,
@@ -140,7 +284,6 @@ type StopRow = {
   locationId: string;
   day: number;
   position: number;
-  stayMinutes: number | null;
   note: string | null;
 };
 

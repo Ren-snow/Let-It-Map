@@ -52,16 +52,6 @@ export function dayRouteLinks(points: Point[]): string[] {
   return links;
 }
 
-/** "45 min", "1 h", "1 h 30 min". */
-export function stayLabel(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return `${rest} min`;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
-}
-
-export const STAY_OPTIONS = [15, 30, 45, 60, 90, 120, 180, 240];
-
 export function dayCount(count: number): string {
   return count === 1 ? "1 day" : `${count} days`;
 }
