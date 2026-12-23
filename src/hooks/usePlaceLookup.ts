@@ -4,25 +4,36 @@ import { useCallback } from "react";
 import { useMapsLibrary } from "@vis.gl/react-google-maps";
 import type { LatLng, PlaceDetails } from "@/types/common";
 
-/** Everything a location row needs, and nothing that costs extra. */
-const PLACE_FIELDS = ["id", "displayName", "formattedAddress", "location"];
+/**
+ * Everything a location row needs but the name. These are all Essentials;
+ * `displayName` alone would bill the request as Pro.
+ */
+const ESSENTIAL_FIELDS = ["id", "formattedAddress", "location"];
 
 /**
- * Fetches a place's details as our own shape. Shared with autocomplete, whose
- * places carry the session token that makes the keystrokes before them free.
+ * Fetches a place's details as our own shape.
+ *
+ * Autocomplete already knows the name, so it passes one in and the request
+ * stays Essentials. That matters most there: a details request that closes an
+ * autocomplete session with any Pro field is billed at the top rate
+ * (Enterprise + Atmosphere), whatever it asked for. A tapped label has no
+ * name to hand over, so it pays for `displayName`.
  */
 export async function fetchPlaceDetails(
   place: google.maps.places.Place,
+  knownName?: string,
 ): Promise<PlaceDetails | null> {
   try {
-    await place.fetchFields({ fields: PLACE_FIELDS });
+    await place.fetchFields({
+      fields: knownName ? ESSENTIAL_FIELDS : [...ESSENTIAL_FIELDS, "displayName"],
+    });
 
     const location = place.location;
     if (!location) return null;
 
     return {
       placeId: place.id,
-      name: place.displayName ?? "",
+      name: knownName ?? place.displayName ?? "",
       address: place.formattedAddress ?? "",
       lat: location.lat(),
       lng: location.lng(),

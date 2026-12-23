@@ -5,7 +5,11 @@ import { useMapsLibrary } from "@vis.gl/react-google-maps";
 import type { PlaceDetails, PlaceSuggestion } from "@/types/common";
 import { fetchPlaceDetails } from "./usePlaceLookup";
 
-const DEBOUNCE_MS = 300;
+const DEBOUNCE_MS = 700;
+
+function mainTextOf(prediction: google.maps.places.PlacePrediction) {
+  return prediction.mainText?.text ?? prediction.text.text;
+}
 
 function toSuggestion(
   suggestion: google.maps.places.AutocompleteSuggestion,
@@ -16,7 +20,7 @@ function toSuggestion(
   return [
     {
       placeId: prediction.placeId,
-      mainText: prediction.mainText?.text ?? prediction.text.text,
+      mainText: mainTextOf(prediction),
       secondaryText: prediction.secondaryText?.text ?? "",
     },
   ];
@@ -29,9 +33,10 @@ function toSuggestion(
  * Uses the current Places API (AutocompleteSuggestion), not the
  * AutocompleteService that Google closed to new projects in March 2025.
  * Keystrokes are grouped under one session token, and the pick fetches its
- * details through the same token (`toPlace()`), which closes the session: the
- * requests before it are then free and only the details are billed. Fetching
- * the details by id instead would abandon the session and bill every request.
+ * details through the same token (`toPlace()`), which closes the session.
+ * Fetching by id instead would abandon it. The pick asks for Essentials fields
+ * only and takes the name from the suggestion, so the details are billed as
+ * Essentials and at most 12 of the session's requests are billed at all.
  */
 export function usePlaceSearch(query: string, enabled = true) {
   const placesLib = useMapsLibrary("places");
@@ -88,7 +93,10 @@ export function usePlaceSearch(query: string, enabled = true) {
       const prediction = predictions.current.get(placeId);
       if (!prediction) return null;
 
-      const place = await fetchPlaceDetails(prediction.toPlace());
+      const place = await fetchPlaceDetails(
+        prediction.toPlace(),
+        mainTextOf(prediction),
+      );
       if (place) clearSuggestions();
       return place;
     },
