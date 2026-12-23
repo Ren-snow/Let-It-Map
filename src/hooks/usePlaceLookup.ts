@@ -8,6 +8,31 @@ import type { LatLng, PlaceDetails } from "@/types/common";
 const PLACE_FIELDS = ["id", "displayName", "formattedAddress", "location"];
 
 /**
+ * Fetches a place's details as our own shape. Shared with autocomplete, whose
+ * places carry the session token that makes the keystrokes before them free.
+ */
+export async function fetchPlaceDetails(
+  place: google.maps.places.Place,
+): Promise<PlaceDetails | null> {
+  try {
+    await place.fetchFields({ fields: PLACE_FIELDS });
+
+    const location = place.location;
+    if (!location) return null;
+
+    return {
+      placeId: place.id,
+      name: place.displayName ?? "",
+      address: place.formattedAddress ?? "",
+      lat: location.lat(),
+      lng: location.lng(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Turns what the map hands over into a place: an id when a label was tapped,
  * a point when bare ground was.
  *
@@ -22,23 +47,7 @@ export function usePlaceLookup() {
     async (placeId: string): Promise<PlaceDetails | null> => {
       if (!placesLib) return null;
 
-      try {
-        const place = new placesLib.Place({ id: placeId });
-        await place.fetchFields({ fields: PLACE_FIELDS });
-
-        const location = place.location;
-        if (!location) return null;
-
-        return {
-          placeId: place.id,
-          name: place.displayName ?? "",
-          address: place.formattedAddress ?? "",
-          lat: location.lat(),
-          lng: location.lng(),
-        };
-      } catch {
-        return null;
-      }
+      return fetchPlaceDetails(new placesLib.Place({ id: placeId }));
     },
     [placesLib],
   );
