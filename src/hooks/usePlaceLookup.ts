@@ -44,6 +44,19 @@ export async function fetchPlaceDetails(
 }
 
 /**
+ * Lookups already paid for, kept for as long as the tab is open, so tapping
+ * the same label or the same spot again costs nothing. A point is keyed to
+ * four decimals, about ten metres: two taps on one spot never land on the
+ * same pixel, and the address back is the same either way.
+ */
+const placeCache = new Map<string, PlaceDetails>();
+const addressCache = new Map<string, PlaceDetails>();
+
+function pointKey({ lat, lng }: LatLng) {
+  return `${lat.toFixed(4)},${lng.toFixed(4)}`;
+}
+
+/**
  * Turns what the map hands over into a place: an id when a label was tapped,
  * a point when bare ground was.
  *
@@ -56,9 +69,13 @@ export function usePlaceLookup() {
 
   const fetchPlace = useCallback(
     async (placeId: string): Promise<PlaceDetails | null> => {
+      const cached = placeCache.get(placeId);
+      if (cached) return cached;
       if (!placesLib) return null;
 
-      return fetchPlaceDetails(new placesLib.Place({ id: placeId }));
+      const place = await fetchPlaceDetails(new placesLib.Place({ id: placeId }));
+      if (place) placeCache.set(placeId, place);
+      return place;
     },
     [placesLib],
   );
@@ -70,6 +87,9 @@ export function usePlaceLookup() {
    */
   const lookUpAddress = useCallback(
     async (point: LatLng): Promise<PlaceDetails | null> => {
+      const key = pointKey(point);
+      const cached = addressCache.get(key);
+      if (cached) return cached;
       if (!geocodingLib) return null;
 
       try {
@@ -82,7 +102,7 @@ export function usePlaceLookup() {
         const formatted = match.formatted_address;
         const location = match.geometry.location;
 
-        return {
+        const place = {
           placeId: match.place_id,
           // The street line reads as a name; the whole thing is the address.
           name: formatted.split(",")[0] || formatted,
@@ -90,6 +110,11 @@ export function usePlaceLookup() {
           lat: location.lat(),
           lng: location.lng(),
         };
+        // Kept under the snapped point as well, which is where the pin lands
+        // and so where a second tap on the same place is aimed.
+        addressCache.set(key, place);
+        addressCache.set(pointKey(place), place);
+        return place;
       } catch {
         return null;
       }

@@ -38,8 +38,14 @@ export function TripMap({ points }: { points: Point[] }) {
       defaultCenter={{ lat: first.latitude, lng: first.longitude }}
       defaultZoom={SINGLE_PLACE_ZOOM}
       className="h-full w-full"
+      // Every map shares one pool of Google instances (`reuseMaps`), and an
+      // option left unset keeps whatever the last map using it had.
+      reuseMaps
       gestureHandling="cooperative"
       disableDefaultUI
+      zoomControl={false}
+      clickableIcons={false}
+      minZoom={null}
       mapId={MAP_ID}
     >
       <FitToStops points={points} />

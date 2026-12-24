@@ -6,6 +6,8 @@ import type { PlaceDetails, PlaceSuggestion } from "@/types/common";
 import { fetchPlaceDetails } from "./usePlaceLookup";
 
 const DEBOUNCE_MS = 700;
+/** One letter matches half the world, so it is not worth a billed request. */
+const MIN_QUERY_LENGTH = 2;
 
 function mainTextOf(prediction: google.maps.places.PlacePrediction) {
   return prediction.mainText?.text ?? prediction.text.text;
@@ -50,7 +52,7 @@ export function usePlaceSearch(query: string, enabled = true) {
   );
 
   useEffect(() => {
-    if (!placesLib || !enabled || !query.trim()) return;
+    if (!placesLib || !enabled || query.trim().length < MIN_QUERY_LENGTH) return;
 
     let cancelled = false;
     const timer = setTimeout(async () => {
@@ -104,7 +106,8 @@ export function usePlaceSearch(query: string, enabled = true) {
   );
 
   // Stale results must not outlive the query that produced them.
-  const visible = enabled && query.trim() ? suggestions : [];
+  const visible =
+    enabled && query.trim().length >= MIN_QUERY_LENGTH ? suggestions : [];
 
   return { suggestions: visible, clearSuggestions, pickSuggestion };
 }
