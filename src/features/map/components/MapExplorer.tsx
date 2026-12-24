@@ -101,6 +101,16 @@ export function MapExplorer({
 
   /** A tap names a place, or hands over ground we can find the address of. */
   async function handlePick(pick: MapPick) {
+    // A label for a place we have posts about is answered from our own rows:
+    // looking it up first would bill a details request to learn nothing.
+    if (pick.kind === "place") {
+      const match = locations.find((l) => l.placeId === pick.placeId);
+      if (match) {
+        selectLocation(match);
+        return;
+      }
+    }
+
     const place =
       pick.kind === "place"
         ? await fetchPlace(pick.placeId)

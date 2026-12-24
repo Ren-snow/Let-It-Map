@@ -2,9 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMapsLibrary } from "@vis.gl/react-google-maps";
-import type { PlaceSuggestion } from "@/types/common";
+import type { PlaceDetails, PlaceSuggestion } from "@/types/common";
+import { fetchPlaceDetails } from "./usePlaceLookup";
 
-const DEBOUNCE_MS = 300;
+const DEBOUNCE_MS = 700;
+/** One letter matches half the world, so it is not worth a billed request. */
+const MIN_QUERY_LENGTH = 2;
+
+function mainTextOf(prediction: google.maps.places.PlacePrediction) {
+  return prediction.mainText?.text ?? prediction.text.text;
+}
 
 function toSuggestion(
   suggestion: google.maps.places.AutocompleteSuggestion,
@@ -15,7 +22,7 @@ function toSuggestion(
   return [
     {
       placeId: prediction.placeId,
-      mainText: prediction.mainText?.text ?? prediction.text.text,
+      mainText: mainTextOf(prediction),
       secondaryText: prediction.secondaryText?.text ?? "",
     },
   ];
@@ -27,8 +34,11 @@ function toSuggestion(
  *
  * Uses the current Places API (AutocompleteSuggestion), not the
  * AutocompleteService that Google closed to new projects in March 2025.
- * Keystrokes are grouped under one session token until a pick is made, which
- * is how the new API expects to be billed.
+ * Keystrokes are grouped under one session token, and the pick fetches its
+ * details through the same token (`toPlace()`), which closes the session.
+ * Fetching by id instead would abandon it. The pick asks for Essentials fields
+ * only and takes the name from the suggestion, so the details are billed as
+ * Essentials and at most 12 of the session's requests are billed at all.
  */
 export function usePlaceSearch(query: string, enabled = true) {
   const placesLib = useMapsLibrary("places");
@@ -36,9 +46,13 @@ export function usePlaceSearch(query: string, enabled = true) {
   const session = useRef<google.maps.places.AutocompleteSessionToken | null>(
     null,
   );
+  // The predictions behind the visible suggestions, which hold the token.
+  const predictions = useRef(
+    new Map<string, google.maps.places.PlacePrediction>(),
+  );
 
   useEffect(() => {
-    if (!placesLib || !enabled || !query.trim()) return;
+    if (!placesLib || !enabled || query.trim().length < MIN_QUERY_LENGTH) return;
 
     let cancelled = false;
     const timer = setTimeout(async () => {
@@ -50,7 +64,13 @@ export function usePlaceSearch(query: string, enabled = true) {
             input: query,
             sessionToken: session.current,
           });
-        if (!cancelled) setSuggestions(found.flatMap(toSuggestion));
+        if (cancelled) return;
+        predictions.current = new Map(
+          found.flatMap(({ placePrediction }) =>
+            placePrediction ? [[placePrediction.placeId, placePrediction]] : [],
+          ),
+        );
+        setSuggestions(found.flatMap(toSuggestion));
       } catch {
         if (!cancelled) setSuggestions([]);
       }
@@ -62,14 +82,32 @@ export function usePlaceSearch(query: string, enabled = true) {
     };
   }, [query, enabled, placesLib]);
 
-  /** Call on picking one: the session is over, and so is its token. */
+  /** Ends the session without a pick, e.g. when the box is cleared. */
   const clearSuggestions = useCallback(() => {
     setSuggestions([]);
+    predictions.current = new Map();
     session.current = null;
   }, []);
 
-  // Stale results must not outlive the query that produced them.
-  const visible = enabled && query.trim() ? suggestions : [];
+  /** Resolves a suggestion to its place, closing the session it belongs to. */
+  const pickSuggestion = useCallback(
+    async (placeId: string): Promise<PlaceDetails | null> => {
+      const prediction = predictions.current.get(placeId);
+      if (!prediction) return null;
 
-  return { suggestions: visible, clearSuggestions };
+      const place = await fetchPlaceDetails(
+        prediction.toPlace(),
+        mainTextOf(prediction),
+      );
+      if (place) clearSuggestions();
+      return place;
+    },
+    [clearSuggestions],
+  );
+
+  // Stale results must not outlive the query that produced them.
+  const visible =
+    enabled && query.trim().length >= MIN_QUERY_LENGTH ? suggestions : [];
+
+  return { suggestions: visible, clearSuggestions, pickSuggestion };
 }

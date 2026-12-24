@@ -150,6 +150,8 @@ export function MapView({
       className="h-full w-full"
       gestureHandling="greedy"
       disableDefaultUI
+      // The pool is shared with the smaller maps, so this is set, not assumed.
+      zoomControl={false}
       /* Labels have to be clickable for MapPicks to hear a tap on one. */
       clickableIcons
       minZoom={minZoomFor(viewportHeight)}

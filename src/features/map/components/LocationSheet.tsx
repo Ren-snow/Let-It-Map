@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { radius } from "@/components/ui/tokens";
 import { directionsUrl } from "@/lib/maps";
 import { postCount } from "@/lib/format";
-import { StreetView } from "./StreetView";
+import { StreetViewPreview } from "./StreetView";
 import { placeOf, type Selection } from "../types";
 import type { Snap } from "../hooks/useBottomSheet";
 import type { PlaceDetails } from "@/types/common";
@@ -184,10 +184,14 @@ export function LocationSheet({
             </div>
 
 
-            {/* Street View — only worth rendering once the sheet is open enough */}
+            {/* Street View — only worth offering once the sheet is open enough */}
             {snap !== "peek" && (
-              <div className={`mt-4 h-44 overflow-hidden ${radius.control}`}>
-                <StreetView lat={place.lat} lng={place.lng} />
+              <div className="mt-4">
+                <StreetViewPreview
+                  key={place.placeId}
+                  lat={place.lat}
+                  lng={place.lng}
+                />
               </div>
             )}
 

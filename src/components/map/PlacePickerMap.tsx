@@ -54,10 +54,14 @@ export function PlacePickerMap({
       defaultCenter={initialCenter}
       defaultZoom={initialZoom}
       className="h-full w-full"
+      // Every map shares one pool of Google instances (`reuseMaps`), and an
+      // option left unset keeps whatever the last map using it had.
+      reuseMaps
       gestureHandling="greedy"
       disableDefaultUI
       zoomControl
       clickableIcons
+      minZoom={null}
       mapId={MAP_ID}
     >
       <PickerCamera panTarget={panTarget} />

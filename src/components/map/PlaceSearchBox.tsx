@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { usePlaceSearch } from "@/hooks/usePlaceSearch";
-import { usePlaceLookup } from "@/hooks/usePlaceLookup";
 import { fieldClass, labelClass } from "@/components/ui/TextField";
 import { radius } from "@/components/ui/tokens";
 import type { PlaceDetails } from "@/types/common";
@@ -49,11 +48,10 @@ export function PlaceSearchBox({
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Nothing to suggest while the box still shows the name that was picked.
-  const { suggestions, clearSuggestions } = usePlaceSearch(
+  const { suggestions, clearSuggestions, pickSuggestion } = usePlaceSearch(
     query,
     query !== pickedLabel,
   );
-  const { fetchPlace } = usePlaceLookup();
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -67,13 +65,12 @@ export function PlaceSearchBox({
   const isOpen = !isDismissed && suggestions.length > 0;
 
   async function handlePick(placeId: string, pickedText: string) {
-    const place = await fetchPlace(placeId);
+    const place = await pickSuggestion(placeId);
     if (!place) return;
 
     setQuery(pickedText);
     setPickedLabel(pickedText);
     setIsDismissed(true);
-    clearSuggestions();
     onPick(place);
   }
 
